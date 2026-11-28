@@ -1,0 +1,396 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "cjs"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  RIDER
+  PHOTOGRAPHER
+  ADMIN
+}
+
+enum PhotographerStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id                        String               @id @default(uuid())
+  email                     String               @unique
+  passwordHash              String
+  displayName               String
+  role                      UserRole
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
+  photographer              PhotographerProfile?
+  sessions                  AuthSession[]
+  auditLogs                 AuditLog[]
+  locationProposals         LocationProposal[]   @relation("LocationProposalAuthor")
+  reviewedLocationProposals LocationProposal[]   @relation("LocationProposalReviewer")
+  purchaseOrders            PurchaseOrder[]
+  reviewedPayouts           PayoutRequest[]
+}
+
+model PhotographerProfile {
+  id              String             @id @default(uuid())
+  userId          String             @unique
+  status          PhotographerStatus @default(PENDING)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  driveRevision   String             @default(dbgenerated("gen_random_uuid()::text"))
+  driveConnection DriveConnection?
+  soldItems       PurchaseItem[]
+  payoutRequests  PayoutRequest[]
+
+  sessionParticipations SessionParticipation[]
+
+  @@index([createdAt, id])
+}
+
+model AuthSession {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  targetId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId])
+  @@index([targetId, createdAt])
+}
+
+enum LocationKind {
+  PROVINCE
+  REGION
+  AREA
+  ZONE
+  SPOT
+}
+
+enum LocationStatus {
+  CANDIDATE
+  VERIFIED
+  DISABLED
+}
+
+enum LocationProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SessionSlot {
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
+enum SessionCategory {
+  SUNMORI
+  SATMORI
+  OTHER
+}
+
+model Location {
+  id                String                 @id @default(uuid())
+  name              String
+  slug              String
+  kind              LocationKind
+  status            LocationStatus         @default(CANDIDATE)
+  parentId          String?
+  parent            Location?              @relation("LocationHierarchy", fields: [parentId], references: [id])
+  children          Location[]             @relation("LocationHierarchy")
+  aliases           LocationAlias[]
+  latitude          Float?
+  longitude         Float?
+  geometry          Json?
+  timeZone          String                 @default("Asia/Jakarta")
+  sourceNote        String?
+  verifiedAt        DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  proposals         LocationProposal[]     @relation("LocationProposalParent")
+  acceptedProposals LocationProposal[]     @relation("LocationProposalResult")
+  sessions          PhotoSession[]
+  events            OfficialEvent[]
+  participations    SessionParticipation[]
+
+  @@unique([parentId, kind, slug])
+  @@index([status, kind])
+}
+
+model LocationAlias {
+  locationId String
+  name       String
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@id([locationId, name])
+}
+
+model LocationProposal {
+  id         String                 @id @default(uuid())
+  name       String
+  notes      String?
+  status     LocationProposalStatus @default(PENDING)
+  authorId   String
+  author     User                   @relation("LocationProposalAuthor", fields: [authorId], references: [id])
+  parentId   String
+  parent     Location               @relation("LocationProposalParent", fields: [parentId], references: [id])
+  reviewerId String?
+  reviewer   User?                  @relation("LocationProposalReviewer", fields: [reviewerId], references: [id])
+  reviewedAt DateTime?
+  locationId String?
+  location   Location?              @relation("LocationProposalResult", fields: [locationId], references: [id])
+  createdAt  DateTime               @default(now())
+
+  @@index([authorId, createdAt])
+}
+
+model OfficialEvent {
+  id        String         @id @default(uuid())
+  name      String
+  date      DateTime       @db.Date
+  zoneId    String
+  zone      Location       @relation(fields: [zoneId], references: [id])
+  sessions  PhotoSession[]
+  createdAt DateTime       @default(now())
+
+  @@unique([zoneId, date, name])
+}
+
+model PhotoSession {
+  id             String                 @id @default(uuid())
+  date           DateTime               @db.Date
+  slot           SessionSlot
+  category       SessionCategory
+  zoneId         String
+  zone           Location               @relation(fields: [zoneId], references: [id])
+  eventId        String?
+  event          OfficialEvent?         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  participations SessionParticipation[]
+  createdAt      DateTime               @default(now())
+
+  @@index([zoneId, date])
+}
+
+model SessionParticipation {
+  sessionId      String
+  session        PhotoSession        @relation(fields: [sessionId], references: [id])
+  photographerId String
+  photographer   PhotographerProfile @relation(fields: [photographerId], references: [userId])
+  spotId         String?
+  spot           Location?           @relation(fields: [spotId], references: [id], onDelete: SetNull)
+  createdAt      DateTime            @default(now())
+  batches        Batch[]
+
+  @@id([sessionId, photographerId])
+  @@index([photographerId])
+}
+
+enum DriveConnectionStatus {
+  CONNECTED
+  RECONNECT_REQUIRED
+}
+
+enum BatchIndexStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+model DriveConnection {
+  photographerId  String                @id
+  photographer    PhotographerProfile   @relation(fields: [photographerId], references: [userId], onDelete: Cascade)
+  tokenCiphertext String
+  status          DriveConnectionStatus @default(CONNECTED)
+  generation      String                @default(uuid())
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+}
+
+model Batch {
+  id                String               @id @default(uuid())
+  photographerId    String
+  sessionId         String
+  participation     SessionParticipation @relation(fields: [sessionId, photographerId], references: [sessionId, photographerId])
+  folderId          String
+  folderName        String
+  driveGeneration   String
+  priceIdr          Int
+  license           String
+  rightsConfirmedAt DateTime             @default(now())
+  indexStatus       BatchIndexStatus     @default(QUEUED)
+  published         Boolean              @default(false)
+  runId             String
+  processingAttempt String?
+  errorCode         String?
+  indexedCount      Int                  @default(0)
+  skippedCount      Int                  @default(0)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  photos            Photo[]
+
+  @@unique([photographerId, sessionId, folderId])
+  @@index([photographerId, createdAt])
+  @@index([indexStatus, updatedAt])
+  @@index([sessionId, published])
+}
+
+model Photo {
+  id            String          @id @default(uuid())
+  batchId       String
+  batch         Batch           @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  sourceId      String
+  version       String
+  name          String
+  mimeType      String
+  previewKey    String
+  width         Int
+  height        Int
+  active        Boolean         @default(true)
+  seenRunId     String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  embedding     PhotoEmbedding?
+  purchaseItems PurchaseItem[]
+
+  @@unique([batchId, sourceId])
+  @@index([batchId, active, id])
+}
+
+enum EmbeddingStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+model PhotoEmbedding {
+  photoId       String                      @id
+  photo         Photo                       @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  sourceVersion String
+  model         String
+  vector        Unsupported("vector(512)")?
+  status        EmbeddingStatus
+  retryAfter    DateTime?
+  attemptId     String?
+  updatedAt     DateTime                    @updatedAt
+
+  @@index([model, status])
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  EXPIRED
+  REFUNDED
+  REVIEW
+}
+
+enum LedgerKind {
+  SALE
+  REVERSAL
+}
+
+model PurchaseOrder {
+  id                 String         @id @default(uuid())
+  buyerId            String
+  buyer              User           @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  idempotencyKey     String
+  requestHash        String
+  status             PurchaseStatus @default(PENDING)
+  totalIdr           Int
+  gatewayTransaction String?        @unique
+  qrUrl              String?
+  lastGatewayCheckAt DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  items              PurchaseItem[]
+
+  @@unique([buyerId, idempotencyKey])
+  @@index([buyerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model PurchaseItem {
+  id               String              @id @default(uuid())
+  orderId          String
+  order            PurchaseOrder       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  photoId          String
+  photo            Photo               @relation(fields: [photoId], references: [id], onDelete: Restrict)
+  photographerId   String
+  photographer     PhotographerProfile @relation(fields: [photographerId], references: [userId], onDelete: Restrict)
+  photographerName String
+  sourceId         String
+  sourceVersion    String
+  driveGeneration  String
+  fileName         String
+  mimeType         String
+  priceIdr         Int
+  commissionIdr    Int
+  license          String
+  ledgerEntries    LedgerEntry[]
+
+  @@unique([orderId, photoId])
+  @@index([photoId])
+  @@index([photographerId])
+}
+
+model LedgerEntry {
+  id            String       @id @default(uuid())
+  itemId        String
+  item          PurchaseItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  kind          LedgerKind
+  grossIdr      Int
+  commissionIdr Int
+  netIdr        Int
+  createdAt     DateTime     @default(now())
+
+  @@unique([itemId, kind])
+  @@index([createdAt])
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PAID
+  REJECTED
+}
+
+model PayoutRequest {
+  id                String              @id @default(uuid())
+  photographerId    String
+  photographer      PhotographerProfile @relation(fields: [photographerId], references: [userId], onDelete: Restrict)
+  amountIdr         Int
+  status            PayoutStatus        @default(REQUESTED)
+  externalReference String?             @unique
+  reviewerId        String?
+  reviewer          User?               @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewedAt        DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([photographerId, status])
+  @@index([status, createdAt])
+}
