@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+**/dist
+**/.nuxt
+**/.output
+apps/api/src/generated
+**/coverage
+.pnpm-store
+**/*.log
+**/.rideshot-previews

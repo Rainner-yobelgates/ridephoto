@@ -1,0 +1,27 @@
+{
+  "name": "rideshot",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.5",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "eslint .",
+    "test": "pnpm --filter @rideshot/api test",
+    "dev:web": "pnpm --filter @rideshot/web dev",
+    "dev:api": "pnpm --filter @rideshot/api dev",
+    "dev:worker": "pnpm --filter @rideshot/api dev:worker"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "eslint-plugin-vue": "^10.6.0",
+    "vue-eslint-parser": "^10.2.0",
+    "typescript": "~5.9.3",
+    "globals": "^16.5.0"
+  }
+}
