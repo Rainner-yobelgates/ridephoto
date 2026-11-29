@@ -8,7 +8,7 @@ const sharp = require('sharp');
 
 test('previews are resized, watermarked, stripped of metadata and reopened in private storage', async t => {
   const { PreviewService } = require('../dist/preview/preview.service');
-  const directory = await mkdtemp(join(tmpdir(), 'rideshot-preview-'));
+  const directory = await mkdtemp(join(tmpdir(), 'ridephoto-preview-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const previews = new PreviewService({ PREVIEW_DIRECTORY: directory });
   const input = await sharp({

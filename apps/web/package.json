@@ -1,5 +1,5 @@
 {
-  "name": "@rideshot/web",
+  "name": "@ridephoto/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@rideshot/shared-types": "workspace:*",
+    "@ridephoto/shared-types": "workspace:*",
     "nuxt": "^4.0.0",
     "vue": "^3.5.0",
     "vue-router": "^5.5.1"

@@ -20,7 +20,7 @@ class OrderConfigController {
 }
 
 @ApiTags('orders')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('RIDER')
 @Controller('orders')

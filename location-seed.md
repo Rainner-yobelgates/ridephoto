@@ -1,6 +1,6 @@
 # Seed lokasi Sunmori
 
-Sumber *RideShot Blueprint v1.1*, hlm. 8–12 dan 32. Daftar ini adalah inventaris kandidat untuk validasi. Tingkat bukti menunjukkan seberapa spesifik sumber awal menyebut aktivitas, lokasi, atau fotografer. Status publik ditentukan melalui tinjauan lokasi.
+Sumber *Blueprint v1.1*, hlm. 8–12 dan 32. Daftar ini adalah inventaris kandidat untuk validasi. Tingkat bukti menunjukkan seberapa spesifik sumber awal menyebut aktivitas, lokasi, atau fotografer. Status publik ditentukan melalui tinjauan lokasi.
 
 ## Cluster pilot
 

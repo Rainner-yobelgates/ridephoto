@@ -16,11 +16,11 @@ test('checkout persists one order, confirms total, settles once and reverses the
   const users = [];
   let sessionId;
   let batchId;
-  const oldFee = process.env.RIDESHOT_COMMISSION_BPS;
-  process.env.RIDESHOT_COMMISSION_BPS = '1000';
+  const oldFee = process.env.RIDEPHOTO_COMMISSION_BPS;
+  process.env.RIDEPHOTO_COMMISSION_BPS = '1000';
   t.after(async () => {
-    if (oldFee === undefined) delete process.env.RIDESHOT_COMMISSION_BPS;
-    else process.env.RIDESHOT_COMMISSION_BPS = oldFee;
+    if (oldFee === undefined) delete process.env.RIDEPHOTO_COMMISSION_BPS;
+    else process.env.RIDEPHOTO_COMMISSION_BPS = oldFee;
     try {
       const filter = { buyerId: { in: users } };
       await db.ledgerEntry.deleteMany({ where: { item: { order: filter } } });

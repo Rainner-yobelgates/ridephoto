@@ -27,7 +27,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'id' },
-      title: 'RideShot',
+      title: 'RidePhoto',
       meta: [
         { name: 'description', content: 'Cari jadwal foto riding berdasarkan lokasi dan tanggal.' },
         { name: 'theme-color', content: '#171a17' },

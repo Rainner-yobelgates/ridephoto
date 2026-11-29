@@ -60,7 +60,7 @@ test('auth over HTTP enforces role, origin, revocation, audit and Redis throttli
   assert.equal(registered.status, 201);
   assert.equal(registered.headers.get('cache-control'), 'private, no-store');
   const cookie = registered.headers.get('set-cookie').split(';')[0];
-  const tokenHash = createHash('sha256').update(cookie.slice('rideshot_session='.length)).digest('hex');
+  const tokenHash = createHash('sha256').update(cookie.slice('ridephoto_session='.length)).digest('hex');
   const photographer = await registered.json();
   assert.deepEqual(photographer, {
     id: photographer.id, email: photographerEmail, displayName: 'Photographer', role: 'PHOTOGRAPHER',
@@ -104,7 +104,7 @@ test('auth over HTTP enforces role, origin, revocation, audit and Redis throttli
 
   const logout = await request('/auth/logout', { method: 'POST', cookie });
   assert.equal(logout.status, 204);
-  assert.match(logout.headers.get('set-cookie'), /^rideshot_session=;.*Max-Age=0/);
+  assert.match(logout.headers.get('set-cookie'), /^ridephoto_session=;.*Max-Age=0/);
   assert.equal((await request('/auth/me', { cookie })).status, 401);
   assert.equal(await database.authSession.count({ where: { tokenHash } }), 0);
 

@@ -4,14 +4,14 @@ import { computed } from 'vue'
 
 const { data, status, refresh } = await useFetch('/api/health', { retry: 0 })
 const connected = computed(() => status.value === 'success' && data.value?.status === 'ok')
-useSeoMeta({ title: 'Status layanan · RideShot', description: 'Periksa koneksi RideShot ke API.' })
+useSeoMeta({ title: 'Status layanan · RidePhoto', description: 'Periksa koneksi RidePhoto ke API.' })
 </script>
 
 <template>
   <div class="site-wrap status-page">
     <h1 class="text-5xl leading-tight font-bold tracking-tight sm:text-7xl">Status layanan</h1>
     <p class="mt-4 max-w-xl text-lg leading-relaxed text-muted">
-      Periksa koneksi aplikasi web RideShot ke API.
+      Periksa koneksi aplikasi web RidePhoto ke API.
     </p>
 
     <section aria-labelledby="api-heading" class="mt-12 border-y border-ink/25 py-6">

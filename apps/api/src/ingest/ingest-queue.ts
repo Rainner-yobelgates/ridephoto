@@ -3,7 +3,7 @@ import { Queue } from 'bullmq';
 import { setTimeout } from 'node:timers/promises';
 import { readRedisConnection } from '../config';
 
-export const ingestQueueName = 'rideshot-ingest';
+export const ingestQueueName = 'ridephoto-ingest';
 export const indexBatchJob = 'index-batch';
 
 export type IndexBatchJobData = { batchId: string; runId: string };

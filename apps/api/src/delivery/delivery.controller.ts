@@ -6,7 +6,7 @@ import { DeliveryService } from './delivery.service';
 @Controller('orders/:orderId/items/:itemId/download')
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('RIDER')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 @ApiTags('Order delivery')
 export class DeliveryController {
   constructor(@Inject(DeliveryService) private readonly delivery: DeliveryService) {}

@@ -19,7 +19,7 @@ export async function lockPayoutBalance(tx: Prisma.TransactionClient, photograph
 }
 
 function payoutMinimum() {
-  const input = process.env.RIDESHOT_PAYOUT_MIN_IDR;
+  const input = process.env.RIDEPHOTO_PAYOUT_MIN_IDR;
   if (!input || !/^[1-9]\d*$/.test(input)) return null;
   const amount = Number(input);
   return amount <= maxPayoutIdr ? amount : null;

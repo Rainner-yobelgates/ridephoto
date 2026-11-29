@@ -53,7 +53,7 @@ importers:
       '@prisma/client':
         specifier: 7.8.0
         version: 7.8.0(prisma@7.8.0(@types/react@19.3.3)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3)
-      '@rideshot/shared-types':
+      '@ridephoto/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
       bullmq:
@@ -90,7 +90,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@rideshot/shared-types':
+      '@ridephoto/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
       nuxt:

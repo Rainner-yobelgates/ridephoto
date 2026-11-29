@@ -1,4 +1,4 @@
-# RideShot Phase 3
+# RidePhoto Phase 3
 
 Phase 3 connects a verified photographer's Google Drive, imports files from an authorized folder into a session the photographer joined, and publishes reviewed watermarked previews. Originals stay private in Drive.
 

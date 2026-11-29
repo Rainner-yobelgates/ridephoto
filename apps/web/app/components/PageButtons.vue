@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Page } from '~/utils/rideshot'
+import type { Page } from '~/utils/ridephoto'
 
 defineProps<{ result: Page<unknown>; busy?: boolean }>()
 const emit = defineEmits<{ change: [page: number] }>()

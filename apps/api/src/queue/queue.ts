@@ -1,6 +1,6 @@
 import { UnrecoverableError, type Job } from 'bullmq';
 
-export const queueName = 'rideshot-foundation';
+export const queueName = 'ridephoto-foundation';
 export const probeName = 'health-probe';
 
 export function processProbe(job: Pick<Job, 'name' | 'data'>): string {

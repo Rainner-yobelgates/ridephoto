@@ -1,6 +1,6 @@
 # Arsitektur Ridephoto
 
-Baseline teknis dari *RideShot Blueprint v1.1*, hlm. 8, 12, dan 14–27. Contoh endpoint, indeks ANN, dan pilihan provider memerlukan validasi sebelum dijadikan kontrak produksi.
+Baseline teknis dari *Blueprint v1.1*, hlm. 8, 12, dan 14–27. Contoh endpoint, indeks ANN, dan pilihan provider memerlukan validasi sebelum dijadikan kontrak produksi.
 
 ## Aplikasi dan infrastruktur
 

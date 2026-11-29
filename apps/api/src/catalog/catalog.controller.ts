@@ -32,7 +32,7 @@ export class CatalogController {
   @Get('events')
   @UseGuards(SessionGuard, RolesGuard)
   @Roles('PHOTOGRAPHER')
-  @ApiCookieAuth('rideshot_session')
+  @ApiCookieAuth('ridephoto_session')
   @ScheduleQuery()
   events(@CurrentUser() user: AuthUser, @Query() query: Fields) {
     return this.schedule.events(query, user.id);
@@ -43,7 +43,7 @@ export class CatalogController {
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('PHOTOGRAPHER')
 @ApiTags('Photographer catalog')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 export class PhotographerCatalogController {
   constructor(
     @Inject(CatalogService) private readonly catalog: CatalogService,
@@ -81,7 +81,7 @@ export class PhotographerCatalogController {
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('ADMIN')
 @ApiTags('Admin catalog')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 export class AdminCatalogController {
   constructor(
     @Inject(CatalogService) private readonly catalog: CatalogService,

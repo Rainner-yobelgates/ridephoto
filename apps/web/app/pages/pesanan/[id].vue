@@ -4,9 +4,9 @@ import { computed, ref, watch } from 'vue'
 import { useRideAccount } from '~/composables/useRideAccount'
 import { useRideApi } from '~/composables/useRideApi'
 import { allowedQrisUrl, orderErrorData, orderStatusLabels, prettyOrderDate, type RiderOrder } from '~/utils/orders'
-import { apiMessage, apiStatus, formatPrice } from '~/utils/rideshot'
+import { apiMessage, apiStatus, formatPrice } from '~/utils/ridephoto'
 
-useSeoMeta({ title: 'Detail pesanan · RideShot', robots: 'noindex' })
+useSeoMeta({ title: 'Detail pesanan · RidePhoto', robots: 'noindex' })
 
 const route = useRoute()
 const api = useRideApi()
@@ -14,7 +14,7 @@ const { data: account, status: accountStatus, refresh: refreshAccount } = useRid
 const id = computed(() => typeof route.params.id === 'string' ? route.params.id : '')
 const orderPath = computed(() => `/v1/orders/${encodeURIComponent(id.value)}` as const)
 const orderRequest = await useAsyncData(
-  computed(() => `rideshot-order:${account.value?.id ?? 'guest'}:${id.value}`),
+  computed(() => `ridephoto-order:${account.value?.id ?? 'guest'}:${id.value}`),
   (_, { signal }) => account.value?.role === 'RIDER' ? api<RiderOrder>(orderPath.value, { signal }) : Promise.resolve(null),
 )
 const order = computed(() => orderRequest.data.value?.id === id.value ? orderRequest.data.value : undefined)

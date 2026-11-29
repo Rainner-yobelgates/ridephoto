@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { useRideApi } from './useRideApi'
-import { apiMessage, type Page } from '~/utils/rideshot'
+import { apiMessage, type Page } from '~/utils/ridephoto'
 
 export function useDashboardList<T>(path: `/v1/${string}`) {
   const api = useRideApi()

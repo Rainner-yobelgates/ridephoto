@@ -1,4 +1,4 @@
-import type { LiveStatus } from '@rideshot/shared-types'
+import type { LiveStatus } from '@ridephoto/shared-types'
 
 export default defineEventHandler(async (event): Promise<LiveStatus> => {
   setResponseHeader(event, 'Cache-Control', 'no-store')

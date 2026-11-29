@@ -7,7 +7,7 @@ export const maxOrderIdr = 2_147_483_647;
 export const maxOrderPhotos = 20;
 export const orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function commissionBps(value = process.env.RIDESHOT_COMMISSION_BPS): number | undefined {
+export function commissionBps(value = process.env.RIDEPHOTO_COMMISSION_BPS): number | undefined {
   if (!value || !/^\d{1,5}$/.test(value) || Number(value) > 10000) return undefined;
   return Number(value);
 }

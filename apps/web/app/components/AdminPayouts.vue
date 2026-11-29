@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, shallowRef } from 'vue'
 import { useDashboardAction, useDashboardList } from '~/composables/useDashboardList'
 import { useRideApi } from '~/composables/useRideApi'
 import { prettyOrderDate } from '~/utils/orders'
-import { formatPrice } from '~/utils/rideshot'
+import { formatPrice } from '~/utils/ridephoto'
 
 type Payout = {
   id: string

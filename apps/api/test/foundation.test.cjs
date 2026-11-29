@@ -9,7 +9,7 @@ test('runtime configuration rejects invalid URLs and ports', () => {
   assert.throws(() => readPort({ PORT: '65536' }), /PORT/);
   assert.throws(() => readPort({ PORT: '0' }), /PORT/);
   assert.throws(() => readDatabaseUrl({ DATABASE_URL: 'http://example.test' }), /DATABASE_URL/);
-  assert.throws(() => readDatabaseUrl({ DATABASE_URL: 'postgresql:///rideshot' }), /DATABASE_URL/);
+  assert.throws(() => readDatabaseUrl({ DATABASE_URL: 'postgresql:///ridephoto' }), /DATABASE_URL/);
   assert.throws(() => readRedisConnection({ REDIS_URL: 'redis://localhost/path' }), /REDIS_URL/);
   const redis = readRedisConnection({ REDIS_URL: 'rediss://app:abc%40def@localhost:6380/2' });
   assert.equal(redis.username, 'app');

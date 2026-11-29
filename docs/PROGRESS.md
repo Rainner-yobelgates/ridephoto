@@ -1,8 +1,8 @@
-# Progres RideShot
+# Progres RidePhoto
 
 ## 28 November 2026 · Phase 1 selesai
 
-Repository awal berisi lima dokumen spesifikasi: `AGENTS.md`, `PRD.md`, `design.md`, `architecture.md`, dan `location-seed.md`. Blueprint RideShot v1.1 dibaca dari lampiran percakapan. Fondasi saat ini mencakup monorepo pnpm, Nuxt 4/Tailwind, satu codebase NestJS untuk HTTP dan worker, Prisma/PostgreSQL 17 dengan pgvector, Redis/BullMQ, serta Docker Compose dan Nginx.
+Repository awal berisi lima dokumen spesifikasi: `AGENTS.md`, `PRD.md`, `design.md`, `architecture.md`, dan `location-seed.md`. Blueprint RidePhoto v1.1 dibaca dari lampiran percakapan. Fondasi saat ini mencakup monorepo pnpm, Nuxt 4/Tailwind, satu codebase NestJS untuk HTTP dan worker, Prisma/PostgreSQL 17 dengan pgvector, Redis/BullMQ, serta Docker Compose dan Nginx.
 
 | Pemeriksaan di D:\ridephoto | Hasil |
 | --- | --- |

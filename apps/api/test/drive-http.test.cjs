@@ -93,7 +93,7 @@ test('Drive HTTP connects verified owners, unpublishes revoked batches and block
     `${api}/v1/photographer/drive${path}`, {
       method,
       redirect: 'manual',
-      headers: { Origin: from, ...(name && { Cookie: `rideshot_session=${name.padEnd(43, '_')}` }) },
+      headers: { Origin: from, ...(name && { Cookie: `ridephoto_session=${name.padEnd(43, '_')}` }) },
     });
 
   let exchanges = 0;

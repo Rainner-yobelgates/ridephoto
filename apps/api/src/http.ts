@@ -7,9 +7,9 @@ export function configureHttp(app: INestApplication): void {
   app.getHttpAdapter().getInstance().set('trust proxy', proxyHops === '1' ? 1 : false);
   app.setGlobalPrefix('v1');
   const config = new DocumentBuilder()
-    .setTitle('RideShot API')
+    .setTitle('RidePhoto API')
     .setVersion('1')
-    .addCookieAuth('rideshot_session', { type: 'apiKey' }, 'rideshot_session')
+    .addCookieAuth('ridephoto_session', { type: 'apiKey' }, 'ridephoto_session')
     .build();
   SwaggerModule.setup('v1/docs', app, SwaggerModule.createDocument(app, config));
 }

@@ -1,10 +1,10 @@
-# Database RideShot
+# Database RidePhoto
 
 PostgreSQL 17 memakai image pgvector. Skema Prisma di `apps/api/prisma/schema.prisma` menghasilkan client TypeScript untuk NestJS. Migrasi awal `20261127000000_enable_vector` mengaktifkan extension `vector`. Riwayat migrasi tersimpan melalui Prisma Migrate. Readiness menjalankan operator jarak vektor lewat Prisma pada database itu.
 
 ## Hak akses dan migrasi
 
-Compose menginisialisasi role aplikasi `rideshot_app` dan memakai kredensial administratif terpisah untuk `prisma migrate deploy`. Proses API memakai URL database dengan role aplikasi. Data PostgreSQL tersimpan dalam named volume. Root `.env` digunakan untuk lingkungan lokal dan dikecualikan dari version control serta build context.
+Compose menginisialisasi role aplikasi `ridephoto_app` dan memakai kredensial administratif terpisah untuk `prisma migrate deploy`. Proses API memakai URL database dengan role aplikasi. Data PostgreSQL tersimpan dalam named volume. Root `.env` digunakan untuk lingkungan lokal dan dikecualikan dari version control serta build context.
 
 Migrasi `20261128000000_core_platform` menambahkan `User`, `AuthSession`, `PhotographerProfile`, `AuditLog`, `Location`, `LocationAlias`, `LocationProposal`, `OfficialEvent`, `PhotoSession`, dan `SessionParticipation`. Role aplikasi mendapat hak per tabel. Audit hanya mengizinkan baca dan tambah bagi role aplikasi.
 

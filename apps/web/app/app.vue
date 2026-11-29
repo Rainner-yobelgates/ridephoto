@@ -11,7 +11,7 @@ onMounted(() => {
   window.addEventListener('storage', cart.sync)
 })
 onUnmounted(() => window.removeEventListener('storage', cart.sync))
-await callOnce('rideshot-auth', refresh)
+await callOnce('ridephoto-auth', refresh)
 </script>
 
 <template>
@@ -21,7 +21,7 @@ await callOnce('rideshot-auth', refresh)
     <div class="site-wrap header-inner">
       <NuxtLink class="wordmark" to="/">
         <span class="brand-mark" aria-hidden="true"><span /></span>
-        RideShot<span class="logo-dot" aria-hidden="true">.</span>
+        RidePhoto<span class="logo-dot" aria-hidden="true">.</span>
       </NuxtLink>
       <nav class="main-nav" aria-label="Navigasi utama">
         <NuxtLink class="nav-discover" to="/">Jelajah</NuxtLink>
@@ -38,7 +38,7 @@ await callOnce('rideshot-auth', refresh)
   <main id="konten" tabindex="-1"><NuxtPage /></main>
   <footer class="site-footer">
     <div class="site-wrap footer-inner">
-      <NuxtLink class="wordmark" to="/">RideShot<span class="logo-dot" aria-hidden="true">.</span></NuxtLink>
+      <NuxtLink class="wordmark" to="/">RidePhoto<span class="logo-dot" aria-hidden="true">.</span></NuxtLink>
       <NuxtLink to="/status">Status layanan</NuxtLink>
     </div>
   </footer>

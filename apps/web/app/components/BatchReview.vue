@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useDashboardList } from '~/composables/useDashboardList'
 import { type BatchPhoto, type PhotographerBatch } from '~/utils/photographer-batches'
-import { formatPrice } from '~/utils/rideshot'
+import { formatPrice } from '~/utils/ridephoto'
 
 const props = defineProps<{ batch: PhotographerBatch; busy: boolean; connected: boolean; error: string; success: string }>()
 const emit = defineEmits<{ close: []; publication: [published: boolean]; reindex: [] }>()
@@ -68,7 +68,7 @@ function retryPreview(id: string) {
     <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
     <p v-if="success" class="message message-success" role="status">{{ success }}</p>
     <div v-if="confirmReindex" class="message">
-      <p>RideShot akan memeriksa kembali foto di folder ini. Publikasi akan ditarik sampai kamu menerbitkan batch kembali.</p>
+      <p>RidePhoto akan memeriksa kembali foto di folder ini. Publikasi akan ditarik sampai kamu menerbitkan batch kembali.</p>
       <div class="row-buttons">
         <button class="button button-outline" type="button" :disabled="busy" @click="confirmReindex = false">Batal</button>
         <button class="button button-solid" type="button" :disabled="busy || !connected" @click="emit('reindex')">

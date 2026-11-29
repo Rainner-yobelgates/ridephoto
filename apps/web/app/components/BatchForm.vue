@@ -2,7 +2,7 @@
 import { onMounted, onScopeDispose, ref } from 'vue'
 import { useDashboardAction, useDashboardList } from '~/composables/useDashboardList'
 import { useRideApi } from '~/composables/useRideApi'
-import { apiMessage, categoryLabels, prettyDate, slotLabels, type RideSession } from '~/utils/rideshot'
+import { apiMessage, categoryLabels, prettyDate, slotLabels, type RideSession } from '~/utils/ridephoto'
 import { type DriveFolder, type DriveFolderPage, type PhotographerBatch } from '~/utils/photographer-batches'
 
 const emit = defineEmits<{ saved: [batch: PhotographerBatch]; schedule: []; checkDrive: [] }>()

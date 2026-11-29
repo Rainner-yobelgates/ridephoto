@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useDashboardAction, useDashboardList } from '~/composables/useDashboardList'
 import { useRideApi } from '~/composables/useRideApi'
-import { kindLabels, parentKinds, statusLabels, type Location, type LocationKind, type LocationStatus } from '~/utils/rideshot'
+import { kindLabels, parentKinds, statusLabels, type Location, type LocationKind, type LocationStatus } from '~/utils/ridephoto'
 
 const api = useRideApi()
 const catalog = useDashboardList<Location>('/v1/admin/locations')

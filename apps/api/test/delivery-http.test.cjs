@@ -30,7 +30,7 @@ test('an authenticated paid buyer can download only the purchased Drive revision
   const origin = new URL(process.env.AUTH_ORIGIN || api).origin;
   const path = `/v1/orders/${order.id}/items/${item.id}/download`;
   const request = (relativePath, token, method = 'GET', from = origin) => fetch(api + relativePath, {
-    method, headers: { Origin: from, ...(token && { Cookie: `rideshot_session=${token}` }) },
+    method, headers: { Origin: from, ...(token && { Cookie: `ridephoto_session=${token}` }) },
   });
 
   const content = Buffer.from('private original bytes');

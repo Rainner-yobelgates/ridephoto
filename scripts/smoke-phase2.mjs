@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 
-const origin = process.env.RIDESHOT_ORIGIN || 'http://127.0.0.1:18080'
+const origin = process.env.RIDEPHOTO_ORIGIN || 'http://127.0.0.1:18080'
 const adminEmail = process.env.SMOKE_ADMIN_EMAIL
 const adminPassword = process.env.SMOKE_ADMIN_PASSWORD
 assert.ok(adminEmail && adminPassword, 'Set SMOKE_ADMIN_EMAIL and SMOKE_ADMIN_PASSWORD for the isolated test stack')

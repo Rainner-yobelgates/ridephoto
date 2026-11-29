@@ -129,7 +129,7 @@ test('the worker restores a queued database run and persists a WebP preview', { 
   const { PreviewService } = require('../dist/preview/preview.service');
   const sharp = require('sharp');
   const { batch, db } = await fixture(t);
-  const directory = await mkdtemp(join(tmpdir(), 'rideshot-ingest-'));
+  const directory = await mkdtemp(join(tmpdir(), 'ridephoto-ingest-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const input = await sharp({ create: {
     width: 90, height: 80, channels: 3, background: '#c23413',

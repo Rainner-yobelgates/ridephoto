@@ -2,7 +2,7 @@
 import { nextTick, onScopeDispose, ref } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
 import type { GalleryScope, GallerySearchResult } from '~/utils/gallery'
-import { apiStatus } from '~/utils/rideshot'
+import { apiStatus } from '~/utils/ridephoto'
 
 const props = defineProps<{ scope: GalleryScope }>()
 const api = useRideApi()
@@ -121,7 +121,7 @@ async function search() {
           <small id="gallery-file-hint">JPEG, PNG, atau WebP. Maksimal 8 MB.</small>
         </div>
         <p id="gallery-privacy" class="muted">
-          Dengan memilih “Cari foto serupa”, kamu mengizinkan RideShot memproses foto ini untuk mencari kemiripan.
+          Dengan memilih “Cari foto serupa”, kamu mengizinkan RidePhoto memproses foto ini untuk mencari kemiripan.
           Foto diproses sementara dan tidak disimpan.
         </p>
         <div class="gallery-actions">

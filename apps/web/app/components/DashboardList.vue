@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import type { Page } from '~/utils/rideshot'
+import type { Page } from '~/utils/ridephoto'
 
 defineProps<{
   result?: Page<T>

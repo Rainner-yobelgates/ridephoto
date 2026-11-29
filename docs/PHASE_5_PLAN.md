@@ -1,4 +1,4 @@
-# RideShot Phase 5
+# RidePhoto Phase 5
 
 Midtrans QRIS is the payment gateway. Start in sandbox and use the payment provider's server status before settling an order. The server snapshots current price, license, photographer, and Drive revision. Commission is explicit configuration.
 

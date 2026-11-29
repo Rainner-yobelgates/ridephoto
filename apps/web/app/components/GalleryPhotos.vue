@@ -3,7 +3,7 @@ import { navigateTo } from '#app'
 import { computed, reactive } from 'vue'
 import { cartLimit, useRideCart } from '~/composables/useRideCart'
 import type { GalleryPhoto } from '~/utils/gallery'
-import { formatPrice } from '~/utils/rideshot'
+import { formatPrice } from '~/utils/ridephoto'
 
 defineProps<{ items: GalleryPhoto[] }>()
 const unavailable = reactive(new Set<string>())

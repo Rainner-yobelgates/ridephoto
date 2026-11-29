@@ -11,11 +11,11 @@ test('payout requests reserve settled funds once and admin review is immutable a
   const { configureHttp } = require('../dist/http');
   const { OperationsModule } = require('../dist/operations/operations.module');
   const { db, appDb, admin, seller, pending } = await fixture(t);
-  const previousMinimum = process.env.RIDESHOT_PAYOUT_MIN_IDR;
-  delete process.env.RIDESHOT_PAYOUT_MIN_IDR;
+  const previousMinimum = process.env.RIDEPHOTO_PAYOUT_MIN_IDR;
+  delete process.env.RIDEPHOTO_PAYOUT_MIN_IDR;
   t.after(() => {
-    if (previousMinimum === undefined) delete process.env.RIDESHOT_PAYOUT_MIN_IDR;
-    else process.env.RIDESHOT_PAYOUT_MIN_IDR = previousMinimum;
+    if (previousMinimum === undefined) delete process.env.RIDEPHOTO_PAYOUT_MIN_IDR;
+    else process.env.RIDEPHOTO_PAYOUT_MIN_IDR = previousMinimum;
   });
 
   const module = await Test.createTestingModule({ imports: [OperationsModule] })
@@ -28,7 +28,7 @@ test('payout requests reserve settled funds once and admin review is immutable a
   const origin = new URL(process.env.AUTH_ORIGIN || base).origin;
   const request = (path, actor, method = 'GET', input, from = origin) => fetch(base + `/v1${path}`, {
     method,
-    headers: { Origin: from, ...(actor && { Cookie: `rideshot_session=${actor.token}` }), 'Content-Type': 'application/json' },
+    headers: { Origin: from, ...(actor && { Cookie: `ridephoto_session=${actor.token}` }), 'Content-Type': 'application/json' },
     ...(input && { body: JSON.stringify(input) }),
   });
   const sellerPath = '/photographer/payouts';
@@ -43,7 +43,7 @@ test('payout requests reserve settled funds once and admin review is immutable a
   assert.deepEqual(await initial.json(), { availableIdr: 10000, minimumIdr: null, items: [], page: 1, limit: 25, total: 0 });
   assert.equal((await request(sellerPath, seller, 'POST', { amountIdr: 8000 })).status, 503);
 
-  process.env.RIDESHOT_PAYOUT_MIN_IDR = '1000';
+  process.env.RIDEPHOTO_PAYOUT_MIN_IDR = '1000';
   assert.equal((await request(sellerPath, pending, 'POST', { amountIdr: 8000 })).status, 403);
   assert.equal((await request(sellerPath, seller, 'POST', { amountIdr: 999 })).status, 400);
   assert.equal((await request(sellerPath, seller, 'POST', { amountIdr: '8000' })).status, 400);

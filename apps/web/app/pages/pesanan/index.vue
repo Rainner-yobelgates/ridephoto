@@ -4,9 +4,9 @@ import { onMounted, watch } from 'vue'
 import { useDashboardList } from '~/composables/useDashboardList'
 import { useRideAccount } from '~/composables/useRideAccount'
 import { orderStatusLabels, prettyOrderDate, type RiderOrder } from '~/utils/orders'
-import { formatPrice } from '~/utils/rideshot'
+import { formatPrice } from '~/utils/ridephoto'
 
-useSeoMeta({ title: 'Riwayat pesanan · RideShot', robots: 'noindex' })
+useSeoMeta({ title: 'Riwayat pesanan · RidePhoto', robots: 'noindex' })
 
 const { data: account, status, refresh } = useRideAccount()
 const orders = useDashboardList<RiderOrder>('/v1/orders')

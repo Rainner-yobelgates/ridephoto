@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useDashboardAction, useDashboardList } from '~/composables/useDashboardList'
 import { useRideApi } from '~/composables/useRideApi'
-import { statusLabels, type Photographer, type Proposal } from '~/utils/rideshot'
+import { statusLabels, type Photographer, type Proposal } from '~/utils/ridephoto'
 
 const api = useRideApi()
 const tabs = {

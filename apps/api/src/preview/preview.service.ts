@@ -26,7 +26,7 @@ function watermark(width: number, height: number) {
   const labels = [0.18, 0.5, 0.82].flatMap(y => [0.23, 0.77].map(x => {
     const centerX = Math.round(width * x);
     const centerY = Math.round(height * y);
-    return `<text x="${centerX}" y="${centerY}" transform="rotate(-22 ${centerX} ${centerY})">RideShot</text>`;
+    return `<text x="${centerX}" y="${centerY}" transform="rotate(-22 ${centerX} ${centerY})">RidePhoto</text>`;
   }));
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
     <g text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-weight="bold" font-size="${size}"
@@ -41,7 +41,7 @@ export class PreviewService {
   private readonly remote?: { client: S3Client; bucket: string };
 
   constructor(env = process.env) {
-    this.directory = resolve(env.PREVIEW_DIRECTORY || '.rideshot-previews');
+    this.directory = resolve(env.PREVIEW_DIRECTORY || '.ridephoto-previews');
     if (env.PREVIEW_S3_BUCKET) {
       const key = env.PREVIEW_S3_ACCESS_KEY_ID;
       const secret = env.PREVIEW_S3_SECRET_ACCESS_KEY;

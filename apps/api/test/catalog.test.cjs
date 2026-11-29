@@ -26,7 +26,7 @@ test('OpenAPI exposes catalog filters and explicitly documents protected writes'
   assert.ok(spec.paths['/v1/locations'].get.parameters?.some(parameter => parameter.name === 'kind'));
   assert.equal(spec.paths['/v1/locations'].get.security, undefined);
   const schedule = spec.paths['/v1/photographer/sessions'].post;
-  assert.deepEqual(schedule.security, [{ rideshot_session: [] }]);
+  assert.deepEqual(schedule.security, [{ ridephoto_session: [] }]);
   assert.deepEqual(schedule.requestBody.content['application/json'].schema.required, ['zoneId', 'date', 'slot', 'category']);
 });
 

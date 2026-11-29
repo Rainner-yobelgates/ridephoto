@@ -157,7 +157,7 @@ async function fixture(t, inference) {
   const openDb = connectionString => new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   const db = openDb(process.env.TEST_DATABASE_URL);
   const appDb = openDb(process.env.TEST_APP_DATABASE_URL ?? process.env.TEST_DATABASE_URL);
-  const folder = await mkdtemp(join(tmpdir(), 'rideshot-gallery-'));
+  const folder = await mkdtemp(join(tmpdir(), 'ridephoto-gallery-'));
   const marker = randomUUID();
   const users = [];
   const locations = {};

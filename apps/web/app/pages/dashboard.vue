@@ -3,9 +3,9 @@ import { navigateTo, useSeoMeta } from '#app'
 import { computed, ref } from 'vue'
 import { useRideAccount } from '~/composables/useRideAccount'
 import { useRideApi } from '~/composables/useRideApi'
-import { apiMessage, apiStatus, roleLabels } from '~/utils/rideshot'
+import { apiMessage, apiStatus, roleLabels } from '~/utils/ridephoto'
 
-useSeoMeta({ title: 'Dasbor · RideShot', robots: 'noindex' })
+useSeoMeta({ title: 'Dasbor · RidePhoto', robots: 'noindex' })
 
 const { data: account, status, refresh } = useRideAccount()
 const api = useRideApi()

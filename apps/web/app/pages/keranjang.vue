@@ -5,14 +5,14 @@ import { useRideAccount } from '~/composables/useRideAccount'
 import { useRideApi } from '~/composables/useRideApi'
 import { useRideCart } from '~/composables/useRideCart'
 import { maxOrderIdr, orderErrorData, type RiderOrder } from '~/utils/orders'
-import { apiMessage, apiStatus, formatPrice } from '~/utils/rideshot'
+import { apiMessage, apiStatus, formatPrice } from '~/utils/ridephoto'
 
-useSeoMeta({ title: 'Keranjang · RideShot', robots: 'noindex' })
+useSeoMeta({ title: 'Keranjang · RidePhoto', robots: 'noindex' })
 
 const api = useRideApi()
 const { data: account, status: accountStatus, refresh: refreshAccount } = useRideAccount()
 const { items, ready, total, remove, checkoutKey, updatePrices } = useRideCart()
-const config = await useAsyncData('rideshot-orders-config', () => api<{ enabled: boolean }>('/v1/orders/config'))
+const config = await useAsyncData('ridephoto-orders-config', () => api<{ enabled: boolean }>('/v1/orders/config'))
 const busy = ref(false)
 const error = ref('')
 const priceChanged = ref(false)

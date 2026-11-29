@@ -9,7 +9,7 @@ type OAuthState = { revision: string; verifier: string };
 
 function stateKey(userId: string, state: string): string {
   const digest = createHash('sha256').update(JSON.stringify([userId, state])).digest('hex');
-  return `rideshot:drive:state:${digest}`;
+  return `ridephoto:drive:state:${digest}`;
 }
 
 @Injectable()

@@ -8,7 +8,7 @@ import type { DriveCallback } from '~/utils/photographer-batches'
 import {
   categoryLabels, localDate, slotLabels, statusLabels,
   type AuthUser, type Category, type Location, type Page, type Proposal, type RideEvent, type RideSession, type Slot,
-} from '~/utils/rideshot'
+} from '~/utils/ridephoto'
 
 const props = defineProps<{ account: AuthUser }>()
 const { status: accountStatus, refresh: refreshAccount } = useRideAccount()

@@ -3,20 +3,20 @@ import { useAsyncData, useSeoMeta, useState } from '#app'
 import { nextTick, ref } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
 import { galleryLocation } from '~/utils/gallery'
-import { localDate, prettyDate, type Location, type Page, type RideSession } from '~/utils/rideshot'
+import { localDate, prettyDate, type Location, type Page, type RideSession } from '~/utils/ridephoto'
 
 useSeoMeta({
-  title: 'Jadwal foto riding · RideShot',
+  title: 'Jadwal foto riding · RidePhoto',
   description: 'Cari jadwal fotografer dan jelajahi galeri foto riding di zona terverifikasi.',
 })
 
 const api = useRideApi()
-const date = useState('rideshot-date', localDate)
+const date = useState('ridephoto-date', localDate)
 const zone = ref<Location | null>(null)
 const selectionError = ref('')
 const directoryPage = ref(1)
 const directory = await useAsyncData(
-  'rideshot-zone-directory',
+  'ridephoto-zone-directory',
   () => api<Page<Location>>('/v1/locations', { query: { kind: 'ZONE', limit: 6, page: directoryPage.value } }),
 )
 

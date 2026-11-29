@@ -7,7 +7,7 @@ export type DownloadIdentity = { buyerId: string; orderId: string; itemId: strin
 
 function signature({ buyerId, orderId, itemId }: DownloadIdentity, key: Buffer, expires: number) {
   return createHmac('sha256', key)
-    .update(JSON.stringify(['rideshot-original-download:v1', buyerId, orderId, itemId, expires]))
+    .update(JSON.stringify(['ridephoto-original-download:v1', buyerId, orderId, itemId, expires]))
     .digest();
 }
 

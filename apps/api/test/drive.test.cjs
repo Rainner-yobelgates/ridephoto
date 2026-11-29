@@ -19,6 +19,19 @@ test('refresh tokens are encrypted and bound to the photographer and generation'
   assert.throws(() => openRefreshToken(first, config.tokenKey, 'alice', 'generation-2'));
 });
 
+test('Drive grants issued before the project rename retain their authenticated context', () => {
+  const { createCipheriv } = require('node:crypto');
+  const { openRefreshToken } = require('../dist/drive/drive-token');
+  const nonce = Buffer.alloc(12, 7);
+  const cipher = createCipheriv('aes-256-gcm', config.tokenKey, nonce);
+  cipher.setAAD(Buffer.from(JSON.stringify(['rideshot-drive-v1', 'alice', 'generation-1'])));
+  const body = Buffer.concat([cipher.update('fixture-secret'), cipher.final()]);
+  const legacy = Buffer.concat([nonce, cipher.getAuthTag(), body]).toString('base64url');
+
+  assert.equal(openRefreshToken(legacy, config.tokenKey, 'alice', 'generation-1'), 'fixture-secret');
+  assert.throws(() => openRefreshToken(legacy, config.tokenKey, 'bob', 'generation-1'));
+});
+
 test('Drive folder search escapes the filter and returns only identifiers and names', async t => {
   const { GoogleDriveClient } = require('../dist/drive/drive-client');
   t.mock.method(globalThis, 'fetch', async (url, options) => {

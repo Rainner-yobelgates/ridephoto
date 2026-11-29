@@ -6,11 +6,11 @@ const postgres = secret()
 const app = secret()
 const redis = secret()
 const settings = [
-  '# RideShot local development. Keep this file private.',
+  '# RidePhoto local development. Keep this file private.',
   `POSTGRES_PASSWORD=${postgres}`,
   `APP_DB_PASSWORD=${app}`,
   `REDIS_PASSWORD=${redis}`,
-  `DATABASE_URL=postgresql://rideshot_app:${app}@127.0.0.1:15432/rideshot`,
+  `DATABASE_URL=postgresql://ridephoto_app:${app}@127.0.0.1:15432/ridephoto`,
   `REDIS_URL=redis://:${redis}@127.0.0.1:16379/0`,
   'PORT=3001',
   'NUXT_API_BASE=http://127.0.0.1:3001',

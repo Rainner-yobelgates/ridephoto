@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-export const sessionCookie = 'rideshot_session';
+export const sessionCookie = 'ridephoto_session';
 const lifetimeSeconds = 7 * 24 * 60 * 60;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 

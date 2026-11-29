@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useDashboardAction, useDashboardList } from '~/composables/useDashboardList'
 import { useRideApi } from '~/composables/useRideApi'
-import { localDate, prettyDate, type Location, type RideEvent, type RideSession } from '~/utils/rideshot'
+import { localDate, prettyDate, type Location, type RideEvent, type RideSession } from '~/utils/ridephoto'
 
 const props = defineProps<{ section: 'events' | 'sessions' }>()
 const api = useRideApi()

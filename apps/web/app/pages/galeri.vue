@@ -3,10 +3,10 @@ import { navigateTo, useAsyncData, useRoute, useSeoMeta } from '#app'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
 import { calendarDate, galleryLocation, type GalleryPage, type GalleryScope } from '~/utils/gallery'
-import { localDate, prettyDate, type Location } from '~/utils/rideshot'
+import { localDate, prettyDate, type Location } from '~/utils/ridephoto'
 
 useSeoMeta({
-  title: 'Galeri foto riding · RideShot',
+  title: 'Galeri foto riding · RidePhoto',
   description: 'Jelajahi foto riding berdasarkan zona foto dan tanggal.',
 })
 

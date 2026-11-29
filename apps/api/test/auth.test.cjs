@@ -21,11 +21,11 @@ test('session cookies expire after seven days and can be cleared', () => {
   assert.equal(tokenHash, createHash('sha256').update(token).digest('hex'));
   assert.notEqual(token, tokenHash);
   const cookie = cookieHeader(token, {});
-  assert.match(cookie, /^rideshot_session=[A-Za-z0-9_-]+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=604800; Secure$/);
+  assert.match(cookie, /^ridephoto_session=[A-Za-z0-9_-]+; Path=\/; HttpOnly; SameSite=Lax; Max-Age=604800; Secure$/);
   assert.equal(readSessionToken(cookie.split(';')[0]), token);
-  assert.equal(readSessionToken('rideshot_session=%24malformed'), undefined);
-  assert.equal(readSessionToken(`rideshot_session=${token}; rideshot_session=${token}`), undefined);
-  assert.equal(cookieHeader('', { AUTH_COOKIE_SECURE: 'false' }), 'rideshot_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  assert.equal(readSessionToken('ridephoto_session=%24malformed'), undefined);
+  assert.equal(readSessionToken(`ridephoto_session=${token}; ridephoto_session=${token}`), undefined);
+  assert.equal(cookieHeader('', { AUTH_COOKIE_SECURE: 'false' }), 'ridephoto_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
   assert.equal(cookieHeader(token, { NODE_ENV: 'development' }).includes('; Secure'), false);
 });
 
@@ -160,4 +160,18 @@ test('admin bootstrap refuses to promote an existing rider or overwrite the admi
   const firstHash = stored.passwordHash;
   assert.equal(await bootstrapAdmin(database, { ...input, password: 'different-fixture-password' }), 'exists');
   assert.equal(stored.passwordHash, firstHash);
+});
+
+test('demo account seed refuses public deployments before accessing the database', () => {
+  const { spawnSync } = require('node:child_process');
+  const { join } = require('node:path');
+  const entrypoint = join(__dirname, '../dist/auth/seed-demo-accounts.js');
+  for (const [secure, origin] of [['true', ''], ['false', 'https://photos.example.test']]) {
+    const result = spawnSync(process.execPath, [entrypoint], {
+      encoding: 'utf8',
+      env: { ...process.env, AUTH_COOKIE_SECURE: secure, AUTH_ORIGIN: origin, DATABASE_URL: '' },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /local development only/i);
+  }
 });

@@ -1,4 +1,4 @@
-# API RideShot
+# API RidePhoto
 
 Akses melalui Nginx di `http://127.0.0.1:8080`. NestJS menerbitkan OpenAPI melalui `GET /v1/docs-json` dan Swagger UI di `/v1/docs`.
 
@@ -12,7 +12,7 @@ Halaman `/status` memeriksa liveness melalui SSR. Tombol **Periksa lagi** menjal
 
 ## Akun dan katalog
 
-Path endpoint di bawah memakai prefiks `/v1`. Daftar menggunakan respons `{items,page,limit,total}`. Kirim mutasi dari origin web yang sesuai. Endpoint terlindungi menggunakan cookie `rideshot_session`. Klien menerima `401` saat sesi tidak berlaku dan `403` jika peran atau origin ditolak.
+Path endpoint di bawah memakai prefiks `/v1`. Daftar menggunakan respons `{items,page,limit,total}`. Kirim mutasi dari origin web yang sesuai. Endpoint terlindungi menggunakan cookie `ridephoto_session`. Klien menerima `401` saat sesi tidak berlaku dan `403` jika peran atau origin ditolak.
 
 | Endpoint | Akses dan hasil |
 | --- | --- |
@@ -49,7 +49,7 @@ Route di bawah memakai prefiks `/v1/photographer` dan membutuhkan akun fotografe
 | `GET /v1/gallery/:id/preview` | WebP ber-watermark untuk foto yang masih memenuhi syarat publikasi. |
 | `POST /v1/gallery/search` | Unggah multipart berupa `image`, `zoneId`, `date`, dan `sessionId` opsional. Batas gambar 8 MiB. Mengembalikan maksimal 24 kandidat. Akses dibatasi per IP dan bergantung pada provider. |
 
-Pencarian menormalkan foto di memori. Provider eksternal menerima `POST` JSON `{model,imageBase64}` dan mengembalikan JSON `{embedding}` berisi 512 angka hingga dan bukan vektor nol. `AI_EMBEDDING_TOKEN` dikirim sebagai bearer token jika diatur. Provider bertanggung jawab atas deteksi/crop kendaraan dan model embedding yang konsisten. Batas waktu diatur lewat `AI_EMBEDDING_TIMEOUT_MS`. RideShot menyimpan embedding foto terbit dan membuang gambar query dari memori setelah permintaan. Periksa kebijakan retensi provider sebelum penggunaan publik.
+Pencarian menormalkan foto di memori. Provider eksternal menerima `POST` JSON `{model,imageBase64}` dan mengembalikan JSON `{embedding}` berisi 512 angka hingga dan bukan vektor nol. `AI_EMBEDDING_TOKEN` dikirim sebagai bearer token jika diatur. Provider bertanggung jawab atas deteksi/crop kendaraan dan model embedding yang konsisten. Batas waktu diatur lewat `AI_EMBEDDING_TIMEOUT_MS`. RidePhoto menyimpan embedding foto terbit dan membuang gambar query dari memori setelah permintaan. Periksa kebijakan retensi provider sebelum penggunaan publik.
 
 ## Checkout Midtrans QRIS
 
@@ -74,4 +74,4 @@ Jika file sumber hilang atau berubah, unduhan tertahan dan status pembayaran tet
 | `GET /v1/admin/payouts` | Antrean pencairan dari semua fotografer. |
 | `PATCH /v1/admin/payouts/:id` | Admin menolak pengajuan atau mencatat transfer eksternal yang sudah diverifikasi. Referensi unik diperlukan saat mencatat transfer. |
 
-Mutasi payout memakai sesi dan origin yang sama. Permintaan, penolakan, serta pencatatan pembayaran disimpan di audit. Payout membutuhkan `RIDESHOT_PAYOUT_MIN_IDR` yang ditetapkan operator.
+Mutasi payout memakai sesi dan origin yang sama. Permintaan, penolakan, serta pencatatan pembayaran disimpan di audit. Payout membutuhkan `RIDEPHOTO_PAYOUT_MIN_IDR` yang ditetapkan operator.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
-import { apiMessage, formatPrice } from '~/utils/rideshot'
+import { apiMessage, formatPrice } from '~/utils/ridephoto'
 
 const groups = {
   batches: {

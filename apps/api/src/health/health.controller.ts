@@ -1,6 +1,6 @@
 import { Controller, Get, Header, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
-import type { LiveStatus } from '@rideshot/shared-types';
+import type { LiveStatus } from '@ridephoto/shared-types';
 import { DependenciesService } from './dependencies.service';
 
 const statusSchema = (status: string) => ({

@@ -10,4 +10,4 @@ coverage/
 *.tsbuildinfo
 *.log
 apps/api/src/generated/
-.rideshot-previews/
+.ridephoto-previews/

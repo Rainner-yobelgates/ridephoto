@@ -37,7 +37,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
     const limit = limits[action];
     let count: unknown;
     try {
-      count = await this.client().eval(increment, 1, `rideshot:auth:${action}:${address}`, limit.milliseconds);
+      count = await this.client().eval(increment, 1, `ridephoto:auth:${action}:${address}`, limit.milliseconds);
     } catch {
       throw new ServiceUnavailableException('Authentication temporarily unavailable');
     }

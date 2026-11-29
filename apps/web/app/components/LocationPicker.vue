@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
-import { type Location, type LocationKind, type Page } from '~/utils/rideshot'
+import { type Location, type LocationKind, type Page } from '~/utils/ridephoto'
 
 const props = defineProps<{
   label: string

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { galleryLocation } from '~/utils/gallery'
-import { categoryLabels, prettyDate, slotLabels, type RideSession } from '~/utils/rideshot'
+import { categoryLabels, prettyDate, slotLabels, type RideSession } from '~/utils/ridephoto'
 
 defineProps<{ items: RideSession[]; gallery?: boolean }>()
 </script>

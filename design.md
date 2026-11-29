@@ -1,6 +1,6 @@
 # Desain pengalaman Ridephoto
 
-Rancangan UX mobile-first berdasarkan *RideShot Blueprint v1.1*, hlm. 5–7 dan 13–18. Contoh copy dan arah visual di bawah adalah usulan untuk ditinjau saat prototipe.
+Rancangan UX mobile-first berdasarkan *Blueprint v1.1*, hlm. 5–7 dan 13–18. Contoh copy dan arah visual di bawah adalah usulan untuk ditinjau saat prototipe.
 
 ## Rider
 

@@ -1,4 +1,4 @@
-# RideShot Phase 4
+# RidePhoto Phase 4
 
 Publish reviewed previews across photographers in a public gallery scoped by photo zone and Jakarta calendar date. Offer visual similarity over the same sellable inventory when an inference provider is configured.
 

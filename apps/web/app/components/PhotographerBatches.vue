@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useDashboardAction, useDashboardList } from '~/composables/useDashboardList'
 import { useRideApi } from '~/composables/useRideApi'
-import { apiMessage, formatPrice, type Page } from '~/utils/rideshot'
+import { apiMessage, formatPrice, type Page } from '~/utils/ridephoto'
 import {
   driveStatusLabels, indexErrorLabel, indexStatusLabels,
   type DriveCallback, type DriveConnection, type PhotographerBatch,
@@ -169,7 +169,7 @@ async function mutateBatch(batch: PhotographerBatch, published?: boolean) {
       <div v-else-if="drive" class="batch-drive-row">
         <span class="status-tag" :data-status="drive.status" role="status">{{ driveStatusLabels[drive.status] }}</span>
         <div v-if="confirmDisconnect" class="batch-disconnect">
-          <p>Memutus koneksi akan menghentikan akses RideShot ke foto asli dari Google Drive.</p>
+          <p>Memutus koneksi akan menghentikan akses RidePhoto ke foto asli dari Google Drive.</p>
           <div class="row-buttons">
             <button class="button button-outline" type="button" :disabled="driveAction.busy.value" @click="confirmDisconnect = false">Batal</button>
             <button class="button button-solid" type="button" :disabled="driveAction.busy.value" @click="disconnectDrive">

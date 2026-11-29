@@ -12,7 +12,7 @@ import { visualSearchUnavailable } from './gallery.service';
 const windowSeconds = 60;
 const perAddressLimit = 10;
 const sharedLimit = 60;
-const prefix = 'rideshot:gallery:{search}';
+const prefix = 'ridephoto:gallery:{search}';
 
 const admit = `
 local function increment(key, seconds)

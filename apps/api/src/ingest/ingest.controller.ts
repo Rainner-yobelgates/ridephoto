@@ -11,7 +11,7 @@ import { IngestService, maxLicenseLength, maxPriceIdr } from './ingest.service';
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('PHOTOGRAPHER')
 @ApiTags('Photographer batches')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 export class IngestController {
   private readonly logger = new Logger(IngestController.name);
 

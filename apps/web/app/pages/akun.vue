@@ -3,7 +3,7 @@ import { navigateTo, useRoute, useSeoMeta } from '#app'
 import { computed, ref, watch } from 'vue'
 import { useRideAccount } from '~/composables/useRideAccount'
 import { useRideApi } from '~/composables/useRideApi'
-import { apiMessage, apiStatus, type AuthUser } from '~/utils/rideshot'
+import { apiMessage, apiStatus, type AuthUser } from '~/utils/ridephoto'
 
 const route = useRoute()
 const register = computed(() => route.query.daftar === '1')
@@ -21,7 +21,7 @@ const role = ref<'RIDER' | 'PHOTOGRAPHER'>(preferredRole.value)
 const busy = ref(false)
 const error = ref('')
 
-useSeoMeta({ title: () => `${register.value ? 'Daftar' : 'Masuk'} · RideShot` })
+useSeoMeta({ title: () => `${register.value ? 'Daftar' : 'Masuk'} · RidePhoto` })
 
 watch([register, preferredRole], () => {
   error.value = ''
@@ -59,7 +59,7 @@ async function submit() {
     <aside class="account-aside">
       <img src="/ride-corner.jpg" alt="" width="1536" height="1024">
       <div class="account-aside-copy">
-        <p class="eyebrow">RideShot</p>
+        <p class="eyebrow">RidePhoto</p>
         <h2>Ruang buat<br>rider dan fotografer.</h2>
       </div>
     </aside>
@@ -69,7 +69,7 @@ async function submit() {
         <NuxtLink :to="{ path: '/akun', query: { lanjut: returnQuery } }" :aria-current="!register ? 'page' : undefined">Masuk</NuxtLink>
         <NuxtLink :to="{ path: '/akun', query: { daftar: '1', lanjut: returnQuery } }" :aria-current="register ? 'page' : undefined">Daftar</NuxtLink>
       </nav>
-      <h1 id="account-title">{{ register ? 'Buat akun' : 'Masuk ke RideShot' }}</h1>
+      <h1 id="account-title">{{ register ? 'Buat akun' : 'Masuk ke RidePhoto' }}</h1>
       <p v-if="account" class="message">Kamu sudah masuk sebagai {{ account.displayName }}.</p>
       <NuxtLink v-if="account" class="button button-solid" :to="returnPage ?? '/dashboard'">
         {{ returnPage === '/keranjang' ? 'Buka keranjang' : returnPage === '/pesanan' ? 'Buka riwayat pesanan' : 'Buka dasbor' }}

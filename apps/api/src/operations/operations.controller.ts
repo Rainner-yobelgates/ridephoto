@@ -8,7 +8,7 @@ import { maxPayoutIdr, maxReferenceLength, OperationsService, referencePattern }
 @Controller('photographer/payouts')
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('PHOTOGRAPHER')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 @ApiTags('Photographer payouts')
 export class PhotographerPayoutController {
   constructor(@Inject(OperationsService) private readonly operations: OperationsService) {}
@@ -32,7 +32,7 @@ export class PhotographerPayoutController {
 @Controller('admin')
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('ADMIN')
-@ApiCookieAuth('rideshot_session')
+@ApiCookieAuth('ridephoto_session')
 @ApiTags('Admin operations')
 export class AdminOperationsController {
   constructor(@Inject(OperationsService) private readonly operations: OperationsService) {}

@@ -1,4 +1,4 @@
-# Rencana implementasi RideShot
+# Rencana implementasi RidePhoto
 
 Folder proyek tetap bernama `ridephoto`. Pada awal Phase 1 repository berisi lima dokumen desain root. Blueprint v1.1 tersedia sebagai lampiran percakapan. Belum ada manifest, aplikasi, migrasi, atau test. [PRD](../PRD.md) memuat tujuan produk dan tahapan validasi pasar. Nomor phase di bawah mengikuti urutan pengembangan pada instruksi proyek.
 

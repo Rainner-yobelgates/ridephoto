@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { GalleryPhoto } from '~/utils/gallery'
 
 export const cartLimit = 20
-const cartStorage = 'rideshot-cart-v1'
+const cartStorage = 'ridephoto-cart-v1'
 type CartItem = Pick<GalleryPhoto, 'id' | 'priceIdr' | 'license' | 'photographerName'>
 type CartAttempt = { buyerId: string; idempotencyKey: string }
 type CartState = { items: CartItem[]; attempt?: CartAttempt }
@@ -39,7 +39,13 @@ export function useRideCart() {
 
   function hydrate() {
     try {
-      state.value = readCart(window.localStorage.getItem(cartStorage)) ?? { items: [] }
+      const current = window.localStorage.getItem(cartStorage)
+      const previous = current === null ? readCart(window.localStorage.getItem('rideshot-cart-v1')) : undefined
+      state.value = readCart(current) ?? previous ?? { items: [] }
+      if (previous) {
+        window.localStorage.setItem(cartStorage, JSON.stringify(previous))
+        window.localStorage.removeItem('rideshot-cart-v1')
+      }
     } catch {
       // The cart remains usable in this page when storage is unavailable.
     } finally {

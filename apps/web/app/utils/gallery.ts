@@ -1,4 +1,4 @@
-import type { Page } from './rideshot'
+import type { Page } from './ridephoto'
 
 export interface GalleryScope {
   zoneId: string

@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
-function tokenContext(photographerId: string, generation: string): Buffer {
-  return Buffer.from(JSON.stringify(['rideshot-drive-v1', photographerId, generation]));
+function tokenContext(photographerId: string, generation: string, domain = 'ridephoto-drive-v1'): Buffer {
+  return Buffer.from(JSON.stringify([domain, photographerId, generation]));
 }
 
 export function sealRefreshToken(token: string, key: Buffer, photographerId: string, generation: string): string {
@@ -14,8 +14,17 @@ export function sealRefreshToken(token: string, key: Buffer, photographerId: str
 
 export function openRefreshToken(ciphertext: string, key: Buffer, photographerId: string, generation: string): string {
   const bytes = Buffer.from(ciphertext, 'base64url');
-  const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
-  decipher.setAAD(tokenContext(photographerId, generation));
-  decipher.setAuthTag(bytes.subarray(12, 28));
-  return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8');
+  function decrypt(domain?: string) {
+    const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
+    decipher.setAAD(tokenContext(photographerId, generation, domain));
+    decipher.setAuthTag(bytes.subarray(12, 28));
+    return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8');
+  }
+
+  try {
+    return decrypt();
+  } catch {
+    // Existing OAuth grants use the previous authenticated context until refreshed.
+    return decrypt('rideshot-drive-v1');
+  }
 }

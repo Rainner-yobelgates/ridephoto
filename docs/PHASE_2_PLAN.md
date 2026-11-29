@@ -1,4 +1,4 @@
-# RideShot Phase 2
+# RidePhoto Phase 2
 
 Phase 2 implements identity, the location catalog, shared sessions and role-specific web dashboards. NestJS owns the authorization and transaction boundaries. Nuxt uses same-origin API requests. PostgreSQL enforces the canonical session key and photographer ownership relations.
 
