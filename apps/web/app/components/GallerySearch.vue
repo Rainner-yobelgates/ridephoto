@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { nextTick, onScopeDispose, ref, watch } from 'vue'
+import { nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
 import type { GalleryScope, GallerySearchResult } from '~/utils/gallery'
 import { apiStatus } from '~/utils/ridephoto'
 
-const props = defineProps<{ scope: GalleryScope }>()
+const props = defineProps<{ scope: GalleryScope; startOpen?: boolean }>()
 const emit = defineEmits<{ 'result-count': [count: number | undefined] }>()
 const api = useRideApi()
-const open = ref(false)
+const open = ref(!!props.startOpen)
+const searchTitle = ref<HTMLElement>()
+onMounted(() => {
+  if (props.startOpen) searchTitle.value?.focus()
+})
 const fileInput = ref<HTMLInputElement>()
 const resultsTitle = ref<HTMLElement>()
 const selected = ref<File>()
@@ -111,7 +115,7 @@ async function search() {
 <template>
   <section class="dashboard-card gallery-search" aria-labelledby="gallery-search-title">
     <div class="gallery-search-heading">
-      <h2 id="gallery-search-title">Cari foto serupa</h2>
+      <h2 id="gallery-search-title" ref="searchTitle" tabindex="-1">Cari foto serupa</h2>
       <p class="muted">Gunakan foto motormu sebagai referensi.</p>
     </div>
     <button

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { navigateTo, useAsyncData, useSeoMeta, useState } from '#app'
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
 import { calendarDate, galleryLocation } from '~/utils/gallery'
 import { localDate, prettyDate, type Location, type Page, type RideSession } from '~/utils/ridephoto'
@@ -28,6 +28,12 @@ const locationCredits = [
 const api = useRideApi()
 const date = useState('ridephoto-date', localDate)
 const zone = ref<Location | null>(null)
+const visualSearchTarget = computed(() => ({
+  path: '/galeri',
+  query: zone.value && calendarDate(date.value)
+    ? { zoneId: zone.value.id, date: date.value, visual: '1' }
+    : { visual: '1' },
+}))
 const selectionError = ref('')
 const directoryPage = ref(1)
 const directory = await useAsyncData(
@@ -170,7 +176,10 @@ async function changeDirectoryPage(page: number) {
           </div>
           <p v-if="selectionError" class="message message-error" role="alert">{{ selectionError }}</p>
         </form>
-        <NuxtLink class="button button-outline browse-entry" to="/jelajahi">Jelajahi album terbaru</NuxtLink>
+        <div class="hero-gallery-links">
+          <NuxtLink class="button button-outline" :to="visualSearchTarget">Cari pakai foto motor</NuxtLink>
+          <NuxtLink class="button button-outline" to="/jelajahi">Jelajahi album terbaru</NuxtLink>
+        </div>
       </div>
     </section>
 

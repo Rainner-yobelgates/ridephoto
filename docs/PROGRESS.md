@@ -71,3 +71,5 @@ Pengecekan ulang dan webhook Midtrans dapat menyelesaikan pesanan REVIEW setelah
 ## Penelusuran album rider
 
 Beranda memiliki tautan ke `/jelajahi`. Rider dapat membuka album melalui sampul, memilih sesi waktu dan tanggal riding yang tersedia, lalu melihat foto dari fotografer lain di sesi yang sama. Fotografer dapat menyalin tautan album terbit dari dasbor. Galeri manual dan pencarian visual berbagi filter spot, fotografer, album, dan perkiraan jam lewat. Foto tanpa waktu kamera muncul ketika filter jam dilepas. Pengujian akurasi visual di lapangan tetap membutuhkan provider dan foto pilot berizin; OCR plat belum diaktifkan.
+
+Tombol **Cari pakai foto motor** membuka pencarian visual setelah rider menentukan zona dan tanggal, selama foto terindeks untuk model aktif. Galeri manual tersedia ketika pencarian visual belum siap. Pengumpulan hasil untuk pengujian pilot dapat dijalankan dari manifest foto berizin ke API uji.

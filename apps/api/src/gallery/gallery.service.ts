@@ -33,6 +33,14 @@ const publicFields = Prisma.sql`
   p.id, p.width, p.height, b."priceIdr", b.license, u."displayName" AS "photographerName", s.id AS "sessionId"
 `;
 
+function searchableEmbeddings(model: string) {
+  return Prisma.sql`
+    JOIN "PhotoEmbedding" e ON e."photoId" = p.id AND e."sourceVersion" = p.version
+      AND e."sourcePreviewKey" = p."previewKey" AND e.model = ${model}
+      AND e.status = 'READY' AND vector_norm(e.vector) > 0
+  `;
+}
+
 function withPreview({ id, width, height, priceIdr, license, photographerName, sessionId }: GalleryPhoto) {
   return { id, width, height, priceIdr, license, photographerName, sessionId,
     previewUrl: `/v1/gallery/${encodeURIComponent(id)}/preview` };
@@ -151,10 +159,17 @@ export class GalleryService {
     const zone = last ? { id: zoneId, name: last.zoneName } : await this.db.location.findFirst({
       where: { id: zoneId, ...verifiedLocation('ZONE') }, select: { id: true, name: true },
     });
+    const model = this.inference.model();
+    const [visual] = model && visible.length ? await this.db.$queryRaw<{ ready: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 ${sellablePhotoJoins} ${searchableEmbeddings(model)}
+        WHERE ${predicate}
+      ) AS ready
+    ` : [];
     return {
       items: visible.map(withPreview),
       limit, hasNext, nextCursor: hasNext && last ? `${last.createdAt.toISOString()}~${last.id}` : null,
-      zone, visualSearchEnabled: !!this.inference.model(),
+      zone, visualSearchEnabled: visual?.ready ?? false,
     };
   }
 
@@ -185,10 +200,8 @@ export class GalleryService {
     }
     const candidates = await this.db.$queryRaw<(GalleryPhoto & { distance: number })[]>`
       SELECT ${publicFields}, e.vector <=> CAST(${JSON.stringify(vector)} AS vector) AS distance
-      ${sellablePhotoJoins}
-      JOIN "PhotoEmbedding" e ON e."photoId" = p.id AND e."sourceVersion" = p.version AND e."sourcePreviewKey" = p."previewKey"
+      ${sellablePhotoJoins} ${searchableEmbeddings(model)}
       WHERE ${predicate}
-        AND e.model = ${model} AND e.status = 'READY' AND vector_norm(e.vector) > 0
       ORDER BY distance ASC, p.id ASC
       LIMIT ${searchResultLimit}
     `;

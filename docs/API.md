@@ -83,3 +83,5 @@ Pesanan `REVIEW` bisa diperiksa kembali lewat endpoint refresh. Server meminta s
 - `GET /v1/gallery/albums` menyajikan maksimal 12 album layak jual per halaman, menurut tanggal riding terbaru. Parameter opsional `slot` dan `cursor`. Sampul memakai endpoint preview ber-watermark.
 - `GET /v1/gallery/albums/:id` mengembalikan lingkup galeri album publik. Tautan rider adalah `/album/:id`. Album yang ditarik atau tak punya foto layak jual menghasilkan 404.
 - `GET /v1/gallery/filters` menerima zona, tanggal, sesi dan album untuk pilihan spot dan fotografer. `GET /v1/gallery` dan `POST /v1/gallery/search` menerima tambahan `albumId`, `spotId`, `photographerId`, dan `passageTime` (HH:mm). Filter jam mencakup menit pilihan ±15 menit, dibatasi hari sesi.
+
+`visualSearchEnabled` pada daftar galeri bernilai true jika halaman berisi foto, provider visual terkonfigurasi, dan lingkup filter memiliki minimal satu embedding siap pakai untuk model dan revisi aktif.

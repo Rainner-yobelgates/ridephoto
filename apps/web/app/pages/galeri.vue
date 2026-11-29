@@ -13,6 +13,7 @@ useSeoMeta({
 
 const route = useRoute()
 const api = useRideApi()
+const wantsVisual = computed(() => route.query.visual === '1')
 const { items: cartItems, total: cartTotal } = useRideCart()
 const rankedCount = ref<number>()
 const dateChip = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -109,9 +110,12 @@ async function applyFilters() {
     spotId: spotId.value || undefined, photographerId: photographerId.value || undefined } : {}
   editing.value = false
   selectionError.value = ''
-  await navigateTo(galleryLocation({ zoneId, date: date.value, ...details, passageTime: passageTime.value || undefined }))
-  await nextTick()
-  manualGallery.value?.focus()
+  const target = galleryLocation({ zoneId, date: date.value, ...details, passageTime: passageTime.value || undefined })
+  await navigateTo({ ...target, query: { ...target.query, visual: wantsVisual.value ? '1' : undefined } })
+  if (!wantsVisual.value) {
+    await nextTick()
+    manualGallery.value?.focus()
+  }
 }
 
 async function editFilters() {
@@ -150,8 +154,9 @@ async function cancelFilters() {
 
     <header v-else class="dashboard-heading">
       <div class="site-wrap">
-        <h1>Galeri foto riding</h1>
-        <p>Pilih zona dan tanggal untuk melihat foto dari fotografer riding.</p>
+        <h1>{{ wantsVisual ? 'Cari pakai foto motor' : 'Galeri foto riding' }}</h1>
+        <p v-if="wantsVisual">Pilih zona dan tanggal riding untuk menemukan foto yang bisa dicari dengan referensi motormu.</p>
+        <p v-else>Pilih zona dan tanggal untuk melihat foto dari fotografer riding.</p>
       </div>
     </header>
 
@@ -218,8 +223,15 @@ async function cancelFilters() {
 
       <GallerySearch
         v-if="scope && gallery.data.value?.visualSearchEnabled && gallery.data.value.items.length"
-        :key="scopeKey" :scope="scope" @result-count="rankedCount = $event"
+        :key="scopeKey + wantsVisual" :scope="scope" :start-open="wantsVisual" @result-count="rankedCount = $event"
       />
+      <div
+        v-else-if="scope && wantsVisual && gallery.status.value === 'success' && gallery.data.value?.items.length"
+        class="dashboard-card gallery-search" role="status"
+      >
+        <p>Pencarian dengan foto motor belum tersedia untuk pilihan ini.</p>
+        <a class="text-button" href="#galeri-manual">Lihat galeri manual</a>
+      </div>
 
       <section v-if="scope" id="galeri-manual" ref="manualGallery" class="gallery-manual" aria-labelledby="gallery-manual-title" tabindex="-1">
         <h2

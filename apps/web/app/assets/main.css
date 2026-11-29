@@ -123,7 +123,7 @@ h1, h2, h3, p { margin: 0; }
   position: relative; z-index: 2; padding: 1.18rem; border: 1px solid var(--line); border-radius: .75rem;
   background: var(--surface);
 }
-.browse-entry { justify-self: start; margin-top: 1rem; }
+.hero-gallery-links { display: flex; flex-wrap: wrap; gap: .65rem; justify-self: start; }
 .album-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-block: 1rem 2rem; }
 .album-card { display: grid; gap: .4rem; align-content: start; overflow: hidden; }
 .album-card img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: .5rem; }

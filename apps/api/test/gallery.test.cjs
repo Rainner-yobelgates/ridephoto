@@ -158,6 +158,11 @@ test('visual search ranks eligible current-model vectors and bounds anonymous up
   ].sort());
   const manual = await fetch(`${api}/v1/gallery?zoneId=${locations.ZONE}&date=${date}`);
   assert.equal((await manual.json()).visualSearchEnabled, true);
+  for (const photo of [stale, wrongModel, failed]) {
+    const page = await (await fetch(`${api}/v1/gallery?zoneId=${locations.ZONE}&date=${date}&albumId=${photo.batchId}`)).json();
+    assert.equal(page.items.length, 1);
+    assert.equal(page.visualSearchEnabled, false);
+  }
   const crossScope = await search(locations.OTHER, input, { sessionId: best.sessionId, spotId: locations.SPOT, albumId: best.batchId });
   const scoped = await search(locations.ZONE, input, { address: address.replace(/::1$/, '::3'), spotId: locations.SPOT, albumId: best.batchId });
   assert.deepEqual((await scoped.json()).items.map(photo => photo.id), [best.id]);

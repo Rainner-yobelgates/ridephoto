@@ -55,7 +55,7 @@ export class GalleryController {
       nextCursor: { type: 'string', nullable: true },
       limit: { type: 'integer' },
       zone: { type: 'object', nullable: true, properties: { id, name: { type: 'string' } }, required: ['id', 'name'] },
-      visualSearchEnabled: { type: 'boolean' },
+      visualSearchEnabled: { type: 'boolean', description: 'At least one eligible photo has a current embedding in this scope when the current page has photos.' },
     },
   } })
   list(@Query() query: Fields) {
