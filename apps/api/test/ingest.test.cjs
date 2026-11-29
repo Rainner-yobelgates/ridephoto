@@ -45,7 +45,8 @@ test('indexing retries page scans without re-rendering unchanged revisions and d
   const { DriveAccessError } = require('../dist/drive/drive.service');
   const { batch, db } = await fixture(t);
   const revision = (id, version = 'v1', mimeType = 'image/jpeg') => ({ id, version, name: `${id}.jpg`, mimeType, size: 3 });
-  let firstPage = [revision('removed'), revision('updated'), revision('same')];
+  const capturedLocal = new Date('2026-11-28T16:30:00Z');
+  let firstPage = [revision('removed'), { ...revision('updated'), capturedLocal }, revision('same')];
   let failSecondPage = true;
   const downloadCalls = [];
   const drive = {
@@ -70,7 +71,8 @@ test('indexing retries page scans without re-rendering unchanged revisions and d
   const oldPhoto = await db.photo.findUniqueOrThrow({ where: { batchId_sourceId: { batchId: batch.id, sourceId: 'updated' } } });
 
   failSecondPage = false;
-  firstPage = [revision('updated', 'v2'), revision('same'), revision('changed-in-drive')];
+  assert.deepEqual(oldPhoto.capturedLocal, capturedLocal);
+  firstPage = [revision('updated', 'v2'), { ...revision('same'), capturedLocal }, revision('changed-in-drive')];
   await processor.process({ ...job, attemptsMade: 1 });
   await processor.process(job);
   const finished = await db.batch.findUniqueOrThrow({ where: { id: batch.id }, include: { photos: { orderBy: { sourceId: 'asc' } } } });
@@ -81,6 +83,8 @@ test('indexing retries page scans without re-rendering unchanged revisions and d
   assert.deepEqual(finished.photos.map(photo => [photo.sourceId, photo.version, photo.active]), [
     ['removed', 'v1', false], ['same', 'v1', true], ['updated', 'v2', true],
   ]);
+  assert.deepEqual(finished.photos[1].capturedLocal, capturedLocal);
+  assert.equal(finished.photos[2].capturedLocal, null);
   assert.equal(finished.photos[2].id, oldPhoto.id);
   assert.notEqual(finished.photos[2].previewKey, oldPhoto.previewKey);
   assert.deepEqual(downloadCalls, ['removed', 'updated', 'same', 'updated', 'changed-in-drive']);

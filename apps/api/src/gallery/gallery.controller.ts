@@ -37,6 +37,10 @@ export class GalleryController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
+  @ApiQuery({ name: 'albumId', required: false, schema: id })
+  @ApiQuery({ name: 'spotId', required: false, schema: id })
+  @ApiQuery({ name: 'photographerId', required: false, schema: id })
+  @ApiQuery({ name: 'passageTime', required: false, type: String, description: 'Camera-local HH:mm, within 15 minutes on the selected date.' })
   @ApiQuery({ name: 'cursor', required: false, type: String })
   @ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } })
   @ApiQuery({ name: 'zoneId', required: true, schema: id })
@@ -56,6 +60,26 @@ export class GalleryController {
   } })
   list(@Query() query: Fields) {
     return this.gallery.list(query);
+  }
+
+  @Get('albums')
+  @ApiQuery({ name: 'slot', required: false, enum: ['MORNING', 'AFTERNOON', 'EVENING'] })
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  @Header('Cache-Control', 'no-store')
+  browse(@Query() query: Fields) {
+    return this.gallery.browse(query);
+  }
+
+  @Get('albums/:id')
+  @Header('Cache-Control', 'no-store')
+  album(@Param('id') id: string) {
+    return this.gallery.album(id);
+  }
+
+  @Get('filters')
+  @Header('Cache-Control', 'no-store')
+  filters(@Query() query: Fields) {
+    return this.gallery.filterOptions(query);
   }
 
   @Get(':id/preview')
@@ -84,7 +108,7 @@ export class GalleryController {
   @Header('Cache-Control', 'no-store')
   @UseGuards(VisualSearchGuard)
   @UseInterceptors(FileInterceptor('image', {
-    limits: { fileSize: maxSearchImageBytes, files: 1, fields: 3, fieldSize: 128, fieldNameSize: 32, parts: 4 },
+    limits: { fileSize: maxSearchImageBytes, files: 1, fields: 7, fieldSize: 128, fieldNameSize: 32, parts: 9 },
   }))
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: {
@@ -93,7 +117,7 @@ export class GalleryController {
       image: { type: 'string', format: 'binary', description: 'Static JPEG, PNG or WebP, up to 8 MiB.' },
       zoneId: id,
       date,
-      sessionId: id,
+      sessionId: id, albumId: id, photographerId: id, spotId: id, passageTime: { type: 'string' },
     },
   } })
   @ApiOkResponse({ schema: {

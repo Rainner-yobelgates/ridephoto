@@ -67,3 +67,7 @@ Tes mencabut publikasi dan menonaktifkan region setelah preview berhasil dibuka.
 ## Pemulihan pembayaran, pengiriman HD, dan revisi Drive
 
 Pengecekan ulang dan webhook Midtrans dapat menyelesaikan pesanan REVIEW setelah status, nominal, pesanan dan identitas transaksi cocok. Transaksi database menjaga satu entri penjualan per item. Transfer HD memakai slot Redis per akun dan global, file sementara privat, pemeriksaan checksum serta verifikasi entitlement sebelum byte pertama. Worker preview dan embedding membaca revisi Drive yang sama dengan snapshot. Deployment HTTPS menggunakan alamat peer tepercaya pada tiap lapisan proxy. Lihat panduan deployment untuk konfigurasi ingress serta indexing ulang koleksi lama.
+
+## Penelusuran album rider
+
+Beranda memiliki tautan ke `/jelajahi`. Rider dapat membuka album melalui sampul, memilih sesi waktu dan tanggal riding yang tersedia, lalu melihat foto dari fotografer lain di sesi yang sama. Fotografer dapat menyalin tautan album terbit dari dasbor. Galeri manual dan pencarian visual berbagi filter spot, fotografer, album, dan perkiraan jam lewat. Foto tanpa waktu kamera muncul ketika filter jam dilepas. Pengujian akurasi visual di lapangan tetap membutuhkan provider dan foto pilot berizin; OCR plat belum diaktifkan.

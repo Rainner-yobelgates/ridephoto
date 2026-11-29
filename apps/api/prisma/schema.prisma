@@ -272,6 +272,7 @@ model Photo {
   width         Int
   height        Int
   active        Boolean         @default(true)
+  capturedLocal  DateTime?       @db.Timestamp(0)
   seenRunId     String
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
@@ -281,6 +282,7 @@ model Photo {
   @@unique([batchId, sourceId])
   @@index([previewKey])
   @@index([batchId, active, id])
+  @@index([batchId, capturedLocal])
 }
 
 enum EmbeddingStatus {

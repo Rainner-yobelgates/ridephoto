@@ -14,7 +14,7 @@ type BatchJob = Pick<Job<IndexBatchJobData>, 'name' | 'data' | 'opts' | 'attempt
 type DriveFile = Awaited<ReturnType<DriveService['files']>>['items'][number];
 type FencedBatch = { id: string; runId: string; processingAttempt: string; indexStatus: 'PROCESSING' };
 type PhotoEntry = Pick<Prisma.PhotoUncheckedCreateInput, 'sourceId' | 'name' | 'mimeType' | 'version' |
-  'previewKey' | 'width' | 'height'>;
+  'previewKey' | 'width' | 'height' | 'capturedLocal'>;
 
 @Injectable()
 export class BatchProcessor {
@@ -94,15 +94,15 @@ export class BatchProcessor {
         if (entries.length) {
           const values = entries.map(photo => Prisma.sql`(
             ${randomUUID()}, ${id}, ${photo.sourceId}, ${photo.version}, ${photo.name}, ${photo.mimeType},
-            ${photo.previewKey}, ${photo.width}::integer, ${photo.height}::integer, ${where.processingAttempt}, now()
+            ${photo.previewKey}, ${photo.width}::integer, ${photo.height}::integer, ${where.processingAttempt}, ${photo.capturedLocal ?? null}::timestamp, now()
           )`);
           await tx.$executeRaw`
-            INSERT INTO "Photo" (id, "batchId", "sourceId", version, name, "mimeType", "previewKey", width, height, "seenRunId", "updatedAt")
+            INSERT INTO "Photo" (id, "batchId", "sourceId", version, name, "mimeType", "previewKey", width, height, "seenRunId", "capturedLocal", "updatedAt")
             VALUES ${Prisma.join(values)}
             ON CONFLICT ("batchId", "sourceId") DO UPDATE SET
               version = EXCLUDED.version, name = EXCLUDED.name, "mimeType" = EXCLUDED."mimeType",
               "previewKey" = EXCLUDED."previewKey", width = EXCLUDED.width, height = EXCLUDED.height,
-              "seenRunId" = EXCLUDED."seenRunId", active = true, "updatedAt" = EXCLUDED."updatedAt"
+              "capturedLocal" = EXCLUDED."capturedLocal", "seenRunId" = EXCLUDED."seenRunId", active = true, "updatedAt" = EXCLUDED."updatedAt"
           `;
         }
         return true;
@@ -129,7 +129,7 @@ export class BatchProcessor {
 
   private async preview(batch: Batch, file: DriveFile, previous: Pick<PhotoEntry, 'version' | 'previewKey' | 'width' | 'height'> | undefined) {
     if (!isDriveImageMime(file.mimeType) || file.size > maxOriginalBytes || file.size === 0) return;
-    const fields = { sourceId: file.id, name: file.name, mimeType: file.mimeType, version: file.version };
+    const fields = { sourceId: file.id, name: file.name, mimeType: file.mimeType, version: file.version, capturedLocal: file.capturedLocal };
     const revision = createHash('sha256').update(JSON.stringify(['verified-sha256', batch.driveGeneration, file.id, file.version])).digest('hex');
     const keyPrefix = `${batch.id}/${revision}`;
     if (previous?.version === file.version && (previous.previewKey === keyPrefix + '.webp' ||

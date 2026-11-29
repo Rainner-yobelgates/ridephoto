@@ -1,8 +1,6 @@
 import { Prisma } from '../generated/prisma/client';
 
-export const sellablePhotoJoins = Prisma.sql`
-  FROM "Photo" p
-  JOIN "Batch" b ON b.id = p."batchId"
+const participationJoins = Prisma.sql`
   JOIN "SessionParticipation" sp ON sp."sessionId" = b."sessionId" AND sp."photographerId" = b."photographerId"
   JOIN "PhotoSession" s ON s.id = sp."sessionId"
   JOIN "PhotographerProfile" pp ON pp."userId" = sp."photographerId"
@@ -12,6 +10,21 @@ export const sellablePhotoJoins = Prisma.sql`
   JOIN "Location" area ON area.id = zone."parentId"
   JOIN "Location" region ON region.id = area."parentId"
   JOIN "Location" province ON province.id = region."parentId"
+`;
+
+export const sellablePhotoJoins = Prisma.sql`
+  FROM "Photo" p JOIN "Batch" b ON b.id = p."batchId"
+  ${participationJoins}
+`;
+
+// A single eligible cover per batch also bounds the work of listing filter options.
+export const sellableAlbumJoins = Prisma.sql`
+  FROM "Batch" b
+  ${participationJoins}
+  JOIN LATERAL (
+    SELECT photo.id, photo.active FROM "Photo" photo
+    WHERE photo."batchId" = b.id AND photo.active ORDER BY photo.id LIMIT 1
+  ) p ON true
 `;
 
 export const sellablePhotoPredicate = Prisma.sql`

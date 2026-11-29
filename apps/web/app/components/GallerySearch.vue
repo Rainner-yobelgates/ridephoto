@@ -78,9 +78,9 @@ async function search() {
   if (!selected.value || busy.value) return
   const body = new FormData()
   body.append('image', selected.value)
-  body.append('zoneId', props.scope.zoneId)
-  body.append('date', props.scope.date)
-  if (props.scope.sessionId) body.append('sessionId', props.scope.sessionId)
+  for (const [field, value] of Object.entries(props.scope)) {
+    if (value) body.append(field, value)
+  }
 
   const activeRequest = new AbortController()
   request = activeRequest

@@ -56,7 +56,7 @@ test('Drive scan lists immediate files with supported types and revision metadat
     return Response.json({
       nextPageToken: 'opaque.next',
       files: [
-        { id: 'jpg_01', name: 'first.jpg', mimeType: 'image/jpeg', size: '123', version: '09' },
+        { id: 'jpg_01', name: 'first.jpg', mimeType: 'image/jpeg', size: '123', version: '09', imageMediaMetadata: { time: '2026:11:28 16:30:21' } },
         { id: 'gif_01', name: 'unsupported.gif', mimeType: 'image/gif', size: '22', version: '2' },
         { id: 'png_01', name: 'second.png', mimeType: 'image/png', size: '456', version: '10001' },
       ],
@@ -65,7 +65,7 @@ test('Drive scan lists immediate files with supported types and revision metadat
   assert.deepEqual(await new GoogleDriveClient().files('local-token', 'folder_A'), {
     nextPageToken: 'opaque.next',
     items: [
-      { id: 'jpg_01', name: 'first.jpg', mimeType: 'image/jpeg', size: 123, version: '09' },
+      { id: 'jpg_01', name: 'first.jpg', mimeType: 'image/jpeg', size: 123, version: '09', capturedLocal: new Date('2026-11-28T16:30:21Z') },
       { id: 'png_01', name: 'second.png', mimeType: 'image/png', size: 456, version: '10001' },
     ],
   });

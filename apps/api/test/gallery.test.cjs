@@ -14,6 +14,15 @@ const { PrismaClient } = require('../dist/generated/prisma/client');
 const { configureHttp } = require('../dist/http');
 const { PreviewService } = require('../dist/preview/preview.service');
 
+const { exifWallClock } = require('../dist/drive/drive-client');
+
+test('capture time preserves the camera clock and rejects rollover, absent or ambiguous metadata', () => {
+  assert.equal(exifWallClock('2024:02:29 23:59:59').toISOString(), '2024-02-29T23:59:59.000Z');
+  for (const value of [null, undefined, '', '2026:02:29 10:00:00', '2026:01:01 24:00:00', '2026-01-01T10:00:00Z']) {
+    assert.equal(exifWallClock(value), undefined);
+  }
+});
+
 const enabled = !!process.env.TEST_DATABASE_URL;
 const date = '2026-11-28';
 
@@ -32,6 +41,26 @@ test('public gallery scopes published inventory and rechecks visibility before s
   const gallery = query => fetch(`${api}/v1/gallery?zoneId=${locations.ZONE}&date=${date}${query ?? ''}`);
   const preview = id => fetch(`${api}/v1/gallery/${id}/preview`);
 
+  const album = id => fetch(`${api}/v1/gallery/albums/${id}`);
+  assert.deepEqual(await (await album(shown.batchId)).json(), {
+    zoneId: locations.ZONE, date, sessionId: shown.sessionId, albumId: shown.batchId,
+  });
+  assert.equal((await album(privateBatch.batchId)).status, 404);
+  await db.photo.update({ where: { id: shown.id }, data: { capturedLocal: new Date(date + 'T16:45:59Z') } });
+  const browse = await (await fetch(`${api}/v1/gallery/albums?slot=MORNING`)).json();
+  assert.ok(browse.items.some(item => item.id === shown.batchId));
+  assert.ok(browse.items.every(item => item.slot === 'MORNING' && item.id !== privateBatch.batchId));
+  assert.equal((await fetch(`${api}/v1/gallery/albums?cursor=invalid`)).status, 400);
+  const options = await (await fetch(`${api}/v1/gallery/filters?zoneId=${locations.ZONE}&date=${date}`)).json();
+  assert.deepEqual(options.photographers.map(person => person.name), ['First photographer', 'Second photographer']);
+  const ids = async query => (await (await gallery(query)).json()).items.map(photo => photo.id);
+  assert.deepEqual(await ids('&passageTime=16:30'), [shown.id]);
+  assert.deepEqual(await ids('&passageTime=16:29'), []);
+  assert.deepEqual(await ids('&photographerId=' + options.photographers[1].id), [second.id]);
+  assert.deepEqual(await ids('&spotId=' + locations.CANDIDATE), []);
+  assert.deepEqual(await ids('&albumId=' + privateBatch.batchId), []);
+  assert.deepEqual(await ids('&albumId=' + shown.batchId), [shown.id]);
+  assert.equal((await gallery('&passageTime=24:30')).status, 400);
   const sharedTime = new Date('2026-01-01T12:00:00.123Z');
   await db.photo.updateMany({ where: { id: { in: [shown.id, second.id] } }, data: { createdAt: sharedTime } });
   const response = await gallery('&limit=1');
@@ -69,6 +98,7 @@ test('public gallery scopes published inventory and rechecks visibility before s
   assert.equal((await preview(otherDate.id)).status, 200);
   await db.batch.update({ where: { id: shown.batchId }, data: { published: false } });
   assert.equal((await preview(shown.id)).status, 404);
+  assert.equal((await album(shown.batchId)).status, 404);
   assert.deepEqual((await (await gallery()).json()).items.map(item => item.id), [second.id]);
   await db.location.update({ where: { id: locations.REGION }, data: { status: 'DISABLED' } });
   assert.equal((await preview(second.id)).status, 404);
@@ -128,7 +158,9 @@ test('visual search ranks eligible current-model vectors and bounds anonymous up
   ].sort());
   const manual = await fetch(`${api}/v1/gallery?zoneId=${locations.ZONE}&date=${date}`);
   assert.equal((await manual.json()).visualSearchEnabled, true);
-  const crossScope = await search(locations.OTHER, input, { sessionId: best.sessionId });
+  const crossScope = await search(locations.OTHER, input, { sessionId: best.sessionId, spotId: locations.SPOT, albumId: best.batchId });
+  const scoped = await search(locations.ZONE, input, { address: address.replace(/::1$/, '::3'), spotId: locations.SPOT, albumId: best.batchId });
+  assert.deepEqual((await scoped.json()).items.map(photo => photo.id), [best.id]);
   assert.deepEqual(await crossScope.json(), { items: [], total: 0 });
 
   const huge = await search(locations.ZONE, Buffer.alloc(8 * 1024 * 1024 + 1));
@@ -251,11 +283,13 @@ async function fixture(t, inference) {
   return { api: new URL(await app.getUrl()).origin, db, input, locations, makePhoto, makeSession };
 }
 
-function reference(api, zoneId, image, { sessionId, address } = {}) {
+function reference(api, zoneId, image, { sessionId, address, spotId, albumId } = {}) {
   const form = new FormData();
   form.set('zoneId', zoneId);
   form.set('date', date);
   if (sessionId) form.set('sessionId', sessionId);
+  if (spotId) form.set('spotId', spotId);
+  if (albumId) form.set('albumId', albumId);
   form.set('image', new Blob([image], { type: 'image/jpeg' }), 'private-query.jpg');
   return fetch(`${api}/v1/gallery/search`, {
     method: 'POST', body: form, headers: address ? { 'x-forwarded-for': address } : undefined,

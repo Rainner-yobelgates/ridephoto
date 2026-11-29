@@ -2,6 +2,10 @@ export interface GalleryScope {
   zoneId: string
   date: string
   sessionId?: string
+  albumId?: string
+  passageTime?: string
+  photographerId?: string
+  spotId?: string
 }
 
 export interface GalleryPhoto {

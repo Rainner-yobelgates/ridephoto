@@ -170,6 +170,7 @@ async function changeDirectoryPage(page: number) {
           </div>
           <p v-if="selectionError" class="message message-error" role="alert">{{ selectionError }}</p>
         </form>
+        <NuxtLink class="button button-outline browse-entry" to="/jelajahi">Jelajahi album terbaru</NuxtLink>
       </div>
     </section>
 

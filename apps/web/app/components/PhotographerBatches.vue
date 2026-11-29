@@ -30,6 +30,15 @@ const batches = useDashboardList<PhotographerBatch>(path)
 const batchAction = useDashboardAction()
 const actionId = ref('')
 const reviewId = ref('')
+const shareStatus = ref<{ id: string; message: string }>()
+async function copyAlbum(id: string) {
+  try {
+    await navigator.clipboard.writeText(new URL('/album/' + encodeURIComponent(id), window.location.origin).href)
+    shareStatus.value = { id, message: 'Tautan album disalin.' }
+  } catch {
+    shareStatus.value = { id, message: 'Buka album untuk menyalin alamatnya dari browser.' }
+  }
+}
 const listTitle = ref<HTMLElement>()
 const reviewBatch = computed(() => batches.result.value?.items.find(batch => batch.id === reviewId.value && batch.indexStatus === 'READY'))
 const pending = computed(() => batches.result.value?.items.some(batch => batch.indexStatus === 'QUEUED' || batch.indexStatus === 'PROCESSING'))
@@ -241,6 +250,11 @@ async function mutateBatch(batch: PhotographerBatch, published?: boolean) {
                     v-if="batch.indexStatus === 'READY'" class="button button-outline" type="button"
                     :aria-expanded="reviewId === batch.id" @click="openReview($event, batch)"
                   >Tinjau foto</button>
+                  <template v-if="batch.published && connected && batch.indexStatus === 'READY'">
+                    <NuxtLink class="button button-outline" :to="'/album/' + batch.id">Buka album</NuxtLink>
+                    <button class="text-button" type="button" @click="copyAlbum(batch.id)">Salin tautan album</button>
+                    <span v-if="shareStatus?.id === batch.id" role="status">{{ shareStatus.message }}</span>
+                  </template>
                 </div>
               </li>
             </ul>

@@ -23,3 +23,5 @@ Migrasi `20261128040000_payout_operations` menambahkan `PayoutRequest`. Saldo di
 Aturan dan kunci yang perlu dibuktikan pada migrasi domain tercantum di [arsitektur produk](../architecture.md), [aturan bisnis](BUSINESS_RULES.md), dan [rencana implementasi](IMPLEMENTATION_PLAN.md).
 
 Untuk publikasi, `Batch.embeddingPending` dan indeks parsial batch terbit memberi worker daftar kerja yang tahan restart. Pemindaian pemulihan menggunakan cursor ID. Indeks `Photo.previewKey` melayani pemeriksaan referensi sebelum penghapusan. Validasi saldo payout tetap memakai transaksi dan lock fotografer yang sama dengan perubahan ledger.
+
+Jam pemotretan disimpan pada `Photo.capturedLocal` sebagai timestamp lokal kamera tanpa offset, diambil dari `imageMediaMetadata.time` saat indeks berjalan. EXIF hilang atau tidak valid menjadi NULL. Migrasi tidak menebak jam dari waktu unggah. Untuk mengisi album lama, indeks ulang lalu tinjau dan terbitkan kembali.

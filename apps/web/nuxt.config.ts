@@ -17,6 +17,8 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { headers: { 'cache-control': 'private, no-store' } },
     '/dashboard': { headers: { 'cache-control': 'private, no-store' } },
+    '/jelajahi': { headers: { 'cache-control': 'private, no-store' } },
+    '/album/**': { headers: { 'cache-control': 'private, no-store' } },
     '/galeri': { headers: { 'cache-control': 'private, no-store' } },
     '/keranjang': { headers: { 'cache-control': 'private, no-store' } },
     '/pesanan': { headers: { 'cache-control': 'private, no-store' } },

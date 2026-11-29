@@ -33,8 +33,19 @@ export class DriveAccessError extends Error {
 type Fields = Record<string, unknown>;
 type Page = { items: Fields[]; nextPageToken?: string };
 type DriveFolder = { id: string; name: string };
-export type DriveFile = DriveFolder & { mimeType: typeof driveImageMimes[number]; size: number; version: string };
+export type DriveFile = DriveFolder & { mimeType: typeof driveImageMimes[number]; size: number; version: string; capturedLocal?: Date };
 export type DriveRevision = Pick<DriveFile, 'id' | 'version' | 'mimeType'>;
+
+/** EXIF DateTime is a camera-local wall clock, with no implied UTC offset. */
+export function exifWallClock(value: unknown): Date | undefined {
+  if (typeof value !== 'string') return;
+  const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(value);
+  if (!match || match[1] === '0000') return;
+  const [, year, month, day, hour, minute, second] = match;
+  const iso = `${year}-${month}-${day}T${hour}:${minute}:${second}.000Z`;
+  const date = new Date(iso);
+  if (Number.isFinite(date.getTime()) && date.toISOString() === iso) return date;
+}
 
 export function isDriveId(value: unknown): value is string {
   return typeof value === 'string' && value !== 'root' && /^[A-Za-z0-9_-]{1,200}$/.test(value);
@@ -204,7 +215,7 @@ export class GoogleDriveClient {
     if (!isDriveId(folderId)) throw new DriveAccessError('DRIVE_INVALID');
     const supported = driveImageMimes.map(mime => `mimeType = '${mime}'`).join(' or ');
     const q = `'${folderId}' in parents and trashed = false and (${supported})`;
-    const page = await list(token, q, 'id,name,mimeType,version,size', pageToken);
+    const page = await list(token, q, 'id,name,mimeType,version,size,imageMediaMetadata(time)', pageToken);
     const items: DriveFile[] = [];
     for (const item of page.items) {
       if (!isDriveImageMime(item.mimeType)) continue;
@@ -212,7 +223,10 @@ export class GoogleDriveClient {
       if (!Number.isSafeInteger(size) || typeof item.version !== 'string' || !/^\d{1,20}$/.test(item.version)) {
         throw new DriveAccessError('DRIVE_TEMPORARY');
       }
-      items.push({ ...folderFields(item), mimeType: item.mimeType, size, version: item.version });
+      const meta = item.imageMediaMetadata;
+      const capturedLocal = exifWallClock(meta && typeof meta === 'object' && 'time' in meta ? meta.time : undefined);
+      items.push({ ...folderFields(item), mimeType: item.mimeType, size, version: item.version,
+        ...(capturedLocal && { capturedLocal }) });
     }
     return { ...page, items };
   }
