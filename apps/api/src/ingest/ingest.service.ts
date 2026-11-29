@@ -159,7 +159,7 @@ export class IngestService {
       await this.lockVerifiedSource(tx, userId, generation);
       const result = await tx.batch.updateMany({
         where: { id, runId: batch.runId, indexStatus: 'READY', indexedCount: { gt: 0 } },
-        data: { published: true },
+        data: { published: true, embeddingPending: true },
       });
       if (!result.count) throw this.notReady();
       return tx.batch.findUniqueOrThrow({ where: { id } });

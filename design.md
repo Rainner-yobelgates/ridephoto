@@ -1,6 +1,6 @@
-# Desain pengalaman Ridephoto
+# Desain pengalaman RidePhoto
 
-Rancangan UX mobile-first berdasarkan *Blueprint v1.1*, hlm. 5–7 dan 13–18. Contoh copy dan arah visual di bawah adalah usulan untuk ditinjau saat prototipe.
+Rancangan UX mobile-first berdasarkan *Blueprint v1.1*, hlm. 5–7 dan 13–18. RidePhoto adalah merek yang tampil pada produk.
 
 ## Rider
 
@@ -40,11 +40,21 @@ Rancangan UX mobile-first berdasarkan *Blueprint v1.1*, hlm. 5–7 dan 13–18. 
 - Moderasi: tampilkan laporan, foto/batch terkait, alasan tindakan, dan hasil takedown. Akses detail mengikuti peran.
 - Operasional: tampilkan koneksi Drive terputus, antrean atau indexing gagal, order paid dengan delivery tertunda, dan penyelesaian payout.
 
-## Arah visual usulan
+## Design system RidePhoto
 
-- Gunakan kontras yang baik dan ruang yang cukup untuk foto. Tampilkan pencarian di awal layar. Gunakan warna aksen untuk tindakan utama dan label teks untuk status.
-- Pada ponsel gunakan satu kolom untuk form dan grid hasil yang responsif. Pertahankan watermark terbaca tanpa menutupi subjek foto. Gunakan thumbnail kecil dan lazy loading untuk galeri panjang.
-- Pastikan semua input memiliki label, fokus keyboard terlihat, dan perubahan progres/status dapat diumumkan pembaca layar. Pesan gagal menyebut tindakan berikutnya dan status tetap dapat dipahami tanpa warna.
-- Gunakan copy langsung seperti “Lihat galeri” dan “Unduh foto HD”. Hindari klaim kepemilikan dari kemiripan visual, badge ramai tanpa data, atau informasi plat yang terekspos di kartu.
+Antarmuka memakai latar Dark Graphite (`#101216`), panel Charcoal (`#252A30`), teks Off-White (`#F5F5F2`), dan Electric Orange (`#FF6B35`) untuk tindakan utama, filter aktif, dan kemiripan visual. Judul memakai Alatsi, antarmuka memakai Instrument Sans, dan harga serta tanggal filter memakai Source Code Pro.
+
+- Beranda menaruh pencarian zona dan tanggal di atas foto riding. Tombol utama membuka galeri. Direktori zona dan tombol jadwal membuka ringkasan zona, pemilih tanggal, dan sesi yang tersedia.
+- Keranjang dan detail pesanan memakai susunan daftar foto dan panel QRIS. Kode pembayaran muncul pada detail pesanan ketika gateway menyediakannya.
+- Galeri ponsel menempatkan jumlah hasil dan tombol keranjang pada header, diikuti filter aktif dan kartu foto satu kolom. Galeri memakai dua kolom pada tablet dan tiga pada desktop. Setiap kartu memuat pratinjau ber-watermark, nama fotografer, harga, lisensi, dan tindakan keranjang.
+- Galeri menampilkan skor kemiripan hanya pada hasil yang dikembalikan oleh pencarian visual. Tanggal dan zona berasal dari filter Rider. Nomor plat dan waktu pengambilan foto memerlukan data dan dukungan produk tersendiri.
+- Saat ada pilihan foto, bar keranjang menampilkan jumlah, total saat ini, serta tautan ke keranjang untuk meninjau pesanan QRIS. Server memvalidasi total checkout.
+- Fokus keyboard terlihat dan tombol interaktif memakai area sentuh minimal 44 piksel. Pratinjau tetap tersedia pada ukuran aslinya melalui tautan kartu dan animasi mengikuti preferensi pengurangan gerak.
+
+## Motion
+
+Hero memakai reveal judul bertahap, parallax berbasis scroll pada browser yang mendukungnya, dan pergeseran kecil mengikuti pointer desktop. Kartu lokasi masuk saat direktori terlihat. Galeri manual memakai masonry, sedangkan hasil AI menjaga urutan ranking dengan grid dan animasi masuk terbatas. Penampil foto fullscreen mendukung Escape dan panah keyboard.
+
+Foto referensi tampil lewat URL lokal sementara. Efek scan mengikuti permintaan aktif. Status pembayaran dan indexing mengikuti respons server. Tata letak, status teks, dan navigasi tetap tersedia saat pengurangan gerak aktif.
 
 Lihat [PRD.md](PRD.md) untuk cakupan dan kriteria lulus, serta [location-seed.md](location-seed.md) untuk visibilitas lokasi.

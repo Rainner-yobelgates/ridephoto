@@ -7,6 +7,15 @@ import { InferenceInputError, InferenceService } from '../inference/inference.se
 import { PreviewService } from '../preview/preview.service';
 import { sellablePhotoJoins, sellablePhotoPredicate } from './gallery-inventory';
 
+function cursorBoundary(value: unknown) {
+  if (value === undefined) return Prisma.empty;
+  const match = typeof value === 'string' && /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)~([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(value);
+  if (!match || !Number.isFinite(Date.parse(match[1])) || new Date(match[1]).toISOString() !== match[1]) {
+    throw new BadRequestException('Invalid gallery cursor');
+  }
+  return Prisma.sql`AND (p."createdAt", p.id) < (${match[1]}::timestamp, ${match[2]})`;
+}
+
 export const searchResultLimit = 24;
 export const visualSearchUnavailable = 'Visual search is temporarily unavailable';
 
@@ -24,8 +33,9 @@ const publicFields = Prisma.sql`
   p.id, p.width, p.height, b."priceIdr", b.license, u."displayName" AS "photographerName", s.id AS "sessionId"
 `;
 
-function withPreview<T extends GalleryPhoto>(photo: T) {
-  return { ...photo, previewUrl: `/v1/gallery/${encodeURIComponent(photo.id)}/preview` };
+function withPreview({ id, width, height, priceIdr, license, photographerName, sessionId }: GalleryPhoto) {
+  return { id, width, height, priceIdr, license, photographerName, sessionId,
+    previewUrl: `/v1/gallery/${encodeURIComponent(id)}/preview` };
 }
 
 function galleryScope(input: Fields) {
@@ -51,25 +61,27 @@ export class GalleryService {
 
   async list(query: Fields) {
     const { zoneId, predicate } = galleryScope(query);
-    const { page, limit, skip } = pagination(query);
-    const [photos, counts, zone] = await this.db.$transaction([
-      this.db.$queryRaw<GalleryPhoto[]>`
-        SELECT ${publicFields}
-        ${sellablePhotoJoins}
-        WHERE ${predicate}
-        ORDER BY p."createdAt" DESC, p.id DESC
-        LIMIT ${limit} OFFSET ${skip}
-      `,
-      this.db.$queryRaw<{ total: bigint }[]>`
-        SELECT count(*) AS total
-        ${sellablePhotoJoins}
-        WHERE ${predicate}
-      `,
-      this.db.location.findFirst({
-        where: { id: zoneId, ...verifiedLocation('ZONE') }, select: { id: true, name: true },
-      }),
-    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
-    return { items: photos.map(withPreview), total: Number(counts[0].total), page, limit, zone, visualSearchEnabled: !!this.inference.model() };
+    const { limit, page } = pagination(query);
+    if (page !== 1) throw new BadRequestException('Use the gallery cursor to continue');
+    const boundary = cursorBoundary(query.cursor);
+    const rows = await this.db.$queryRaw<(GalleryPhoto & { createdAt: Date; zoneName: string })[]>`
+      SELECT ${publicFields}, p."createdAt", zone.name AS "zoneName"
+      ${sellablePhotoJoins}
+      WHERE ${predicate} ${boundary}
+      ORDER BY p."createdAt" DESC, p.id DESC
+      LIMIT ${limit + 1}
+    `;
+    const hasNext = rows.length > limit;
+    const visible = rows.slice(0, limit);
+    const last = visible.at(-1);
+    const zone = last ? { id: zoneId, name: last.zoneName } : await this.db.location.findFirst({
+      where: { id: zoneId, ...verifiedLocation('ZONE') }, select: { id: true, name: true },
+    });
+    return {
+      items: visible.map(withPreview),
+      limit, hasNext, nextCursor: hasNext && last ? `${last.createdAt.toISOString()}~${last.id}` : null,
+      zone, visualSearchEnabled: !!this.inference.model(),
+    };
   }
 
   async preview(id: string) {
@@ -97,16 +109,20 @@ export class GalleryService {
       if (error instanceof InferenceInputError) throw new BadRequestException('Choose a static JPEG, PNG or WebP reference image');
       throw new ServiceUnavailableException(visualSearchUnavailable);
     }
-    const candidates = await this.db.$queryRaw<(GalleryPhoto & { score: number })[]>`
-      SELECT ${publicFields}, 1 - (e.vector <=> CAST(${JSON.stringify(vector)} AS vector)) AS score
+    const candidates = await this.db.$queryRaw<(GalleryPhoto & { distance: number })[]>`
+      SELECT ${publicFields}, e.vector <=> CAST(${JSON.stringify(vector)} AS vector) AS distance
       ${sellablePhotoJoins}
-      JOIN "PhotoEmbedding" e ON e."photoId" = p.id AND e."sourceVersion" = p.version
+      JOIN "PhotoEmbedding" e ON e."photoId" = p.id AND e."sourceVersion" = p.version AND e."sourcePreviewKey" = p."previewKey"
       WHERE ${predicate}
         AND e.model = ${model} AND e.status = 'READY' AND vector_norm(e.vector) > 0
-      ORDER BY score DESC, p.id ASC
+      ORDER BY distance ASC, p.id ASC
       LIMIT ${searchResultLimit}
     `;
-    const items = candidates.map(photo => withPreview({ ...photo, score: Math.max(-1, Math.min(photo.score, 1)) }));
+    const minimum = this.inference.minimumSimilarity();
+    const items = candidates.flatMap(({ distance, ...photo }) => {
+      const score = Math.max(-1, Math.min(1 - distance, 1));
+      return minimum !== undefined && score < minimum ? [] : [{ ...withPreview(photo), score }];
+    });
     return { items, total: items.length };
   }
 }

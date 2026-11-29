@@ -12,7 +12,7 @@ test('embedding worker claims a published photo only once and persists a pgvecto
   const { workerDb, batch, photo, embeddings } = await fixture(t);
   const input = Buffer.from('transient-original');
   const downloadCalls = [];
-  const drive = { download: async (...args) => { downloadCalls.push(args); return input; } };
+  const drive = { downloadRevision: async (...args) => { downloadCalls.push(args); return input; } };
   const inference = { model: () => 'motor-v1', embedding: async bytes => {
     assert.equal(bytes, input);
     return firstVector;
@@ -20,13 +20,25 @@ test('embedding worker claims a published photo only once and persists a pgvecto
   const worker = new EmbeddingWorker(workerDb, drive, inference);
   await Promise.all([worker.indexPhoto(photo.id), worker.indexPhoto(photo.id)]);
   await worker.indexPhoto(photo.id);
-  assert.deepEqual(downloadCalls, [[batch.photographerId, photo.sourceId, 25 * 1024 * 1024, batch.driveGeneration]]);
+  await workerDb.batch.update({ where: { id: batch.id }, data: { embeddingPending: true } });
+  worker.nextRecovery = Date.now() + 300_000;
+  await worker.scan('motor-v1');
+  assert.equal((await workerDb.batch.findUnique({ where: { id: batch.id } })).embeddingPending, false);
+  assert.deepEqual(downloadCalls, [[batch.photographerId, batch.driveGeneration, { id: photo.sourceId, version: photo.version, mimeType: 'image/jpeg' }]]);
   assert.deepEqual(await embeddings(), [{ status: 'READY', model: 'motor-v1', sourceVersion: 'v1', distance: 0 }]);
 
   inference.model = () => 'motor-v2';
   await worker.indexPhoto(photo.id);
   assert.equal(downloadCalls.length, 2);
   assert.deepEqual(await embeddings(), [{ status: 'READY', model: 'motor-v2', sourceVersion: 'v1', distance: 0 }]);
+
+  await workerDb.photo.update({ where: { id: photo.id }, data: { previewKey: 'rebuilt.webp' } });
+  let inferenceCalls = 0;
+  inference.embedding = async () => { inferenceCalls++; return firstVector; };
+  drive.downloadRevision = async () => { throw new Error('Revision changed'); };
+  await worker.indexPhoto(photo.id);
+  assert.equal(inferenceCalls, 0);
+  assert.deepEqual(await embeddings(), [{ status: 'FAILED', model: 'motor-v2', sourceVersion: 'v1', distance: null }]);
 });
 
 test('embedding retries respect cooldown and an expired attempt cannot overwrite recovery', { skip: !databaseUrl }, async t => {
@@ -49,7 +61,7 @@ test('embedding retries respect cooldown and an expired attempt cannot overwrite
     }
     return firstVector;
   } };
-  const worker = new EmbeddingWorker(workerDb, { download: async () => Buffer.from('source') }, inference);
+  const worker = new EmbeddingWorker(workerDb, { downloadRevision: async () => Buffer.from('source') }, inference);
   await worker.indexPhoto(photo.id);
   await worker.indexPhoto(photo.id);
   assert.equal(calls, 1);
@@ -75,7 +87,7 @@ test('embedding excludes ineligible sources and fences a revision changed in fli
   const { db, workerDb, batch, photo, zone, embeddings } = await fixture(t);
   let downloads = 0;
   let beforeReply = async () => {};
-  const drive = { download: async () => { downloads++; return Buffer.from('source'); } };
+  const drive = { downloadRevision: async () => { downloads++; return Buffer.from('source'); } };
   const inference = { model: () => 'motor-v1', embedding: async () => {
     await beforeReply();
     return firstVector;

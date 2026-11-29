@@ -9,12 +9,12 @@ defineProps<{ items: RideSession[]; gallery?: boolean }>()
   <ul class="session-list">
     <li v-for="session in items" :key="session.id" class="session-row">
       <div>
-        <h3>{{ session.zone.name }}</h3>
+        <component :is="gallery ? 'h4' : 'h3'">{{ gallery ? session.event?.name ?? session.spot?.name ?? `Sesi ${slotLabels[session.slot].toLowerCase()}` : session.zone.name }}</component>
         <p>
           <time :datetime="session.date">{{ prettyDate(session.date) }}</time>
-          <span v-if="session.spot"> · {{ session.spot.name }}</span>
-          <span v-if="session.event"> · {{ session.event.name }}</span>
-          <span v-else-if="session.eventId"> · Acara resmi</span>
+          <span v-if="session.spot && (!gallery || session.event)"> · {{ session.spot.name }}</span>
+          <span v-if="session.event && !gallery"> · {{ session.event.name }}</span>
+          <span v-else-if="session.eventId && !session.event"> · Acara resmi</span>
         </p>
       </div>
       <div class="session-gallery-actions">

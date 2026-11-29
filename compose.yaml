@@ -21,6 +21,7 @@ x-runtime-env: &runtime-env
   AI_EMBEDDING_URL: ${AI_EMBEDDING_URL:-}
   AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-}
   AI_EMBEDDING_TOKEN: ${AI_EMBEDDING_TOKEN:-}
+  AI_MIN_COSINE_SIMILARITY: ${AI_MIN_COSINE_SIMILARITY:-}
   AI_EMBEDDING_TIMEOUT_MS: ${AI_EMBEDDING_TIMEOUT_MS:-10000}
 
 x-after-migration: &after-migration
@@ -110,11 +111,13 @@ services:
       PORT: "3001"
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
       AUTH_ORIGIN: ${RIDEPHOTO_AUTH_ORIGIN:-}
-      AUTH_TRUST_PROXY_HOPS: "1"
+      AUTH_TRUST_PROXY_IP: ${RIDEPHOTO_NGINX_IP:-172.30.241.2}
       MIDTRANS_ENV: ${MIDTRANS_ENV:-sandbox}
       MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
       MIDTRANS_SIGNATURE_SECRET_KEY: ${MIDTRANS_SIGNATURE_SECRET_KEY:-}
       RIDEPHOTO_COMMISSION_BPS: ${RIDEPHOTO_COMMISSION_BPS:-}
+      HD_DOWNLOAD_ACCOUNT_LIMIT: ${HD_DOWNLOAD_ACCOUNT_LIMIT:-2}
+      HD_DOWNLOAD_GLOBAL_LIMIT: ${HD_DOWNLOAD_GLOBAL_LIMIT:-8}
       DOWNLOAD_TOKEN_KEY: ${DOWNLOAD_TOKEN_KEY:-}
       RIDEPHOTO_PAYOUT_MIN_IDR: ${RIDEPHOTO_PAYOUT_MIN_IDR:-}
     networks: [data, application, egress]
@@ -160,7 +163,11 @@ services:
       - "127.0.0.1:${RIDEPHOTO_PORT:-8080}:80"
     volumes:
       - ./infrastructure/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    networks: [application, ingress]
+      - ${RIDEPHOTO_TLS_TRUST_FILE:-./infrastructure/nginx/tls-trust.conf}:/etc/nginx/ridephoto/tls-trust.conf:ro
+    networks:
+      application:
+        ipv4_address: ${RIDEPHOTO_NGINX_IP:-172.30.241.2}
+      ingress: {}
     depends_on:
       api:
         condition: service_healthy
@@ -170,6 +177,9 @@ services:
 networks:
   application:
     internal: true
+    ipam:
+      config:
+        - subnet: ${RIDEPHOTO_APPLICATION_SUBNET:-172.30.241.0/24}
   data:
     internal: true
   ingress:

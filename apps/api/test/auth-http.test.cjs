@@ -34,20 +34,20 @@ test('auth over HTTP enforces role, origin, revocation, audit and Redis throttli
   const module = await Test.createTestingModule({ imports: [AuthModule] })
     .overrideProvider(PrismaService).useValue(database).compile();
   const app = module.createNestApplication({ logger: false });
-  process.env.AUTH_TRUST_PROXY_HOPS = '1';
+  process.env.AUTH_TRUST_PROXY_IP = '127.0.0.1';
   configureHttp(app);
   await app.listen(0, '127.0.0.1');
   t.after(() => app.close());
   const base = await app.getUrl();
   const origin = new URL(process.env.AUTH_ORIGIN || base).origin;
   const ip = `2001:db8:${slug.split('-')[0].slice(0, 4)}:${slug.split('-')[1]}::1`;
-  const request = (path, { method = 'GET', body, cookie, from = origin } = {}) => fetch(base + '/v1' + path, {
+  const request = (path, { method = 'GET', body, cookie, from = origin, clientIp = ip } = {}) => fetch(base + '/v1' + path, {
     method,
     headers: {
       ...(method === 'GET' ? {} : { Origin: from }),
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...(cookie ? { Cookie: cookie } : {}),
-      'X-Forwarded-For': ip,
+      'X-Forwarded-For': clientIp,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -116,4 +116,5 @@ test('auth over HTTP enforces role, origin, revocation, audit and Redis throttli
   const invalidLogin = () => request('/auth/login', { method: 'POST', body: {} });
   for (let i = 0; i < 9; i++) assert.equal((await invalidLogin()).status, 400);
   assert.equal((await invalidLogin()).status, 429);
+  assert.equal((await request('/auth/login', { method: 'POST', body: {}, clientIp: ip.replace(/::1$/, '::2') })).status, 400);
 });

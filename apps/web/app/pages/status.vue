@@ -32,7 +32,7 @@ useSeoMeta({ title: 'Status layanan · RidePhoto', description: 'Periksa koneksi
         <button
           type="button"
           :disabled="status === 'pending'"
-          class="min-h-11 cursor-pointer rounded-md bg-ink px-5 py-2.5 font-semibold text-paper hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-65"
+          class="button button-solid"
           @click="refresh()"
         >
           Periksa lagi

@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { DatabaseModule } from '../database/database.module';
 import { DriveModule } from '../drive/drive.module';
 import { PreviewModule } from '../preview/preview.module';
+import { MaintenanceWorker } from './maintenance.worker';
 import { BatchProcessor } from './batch.processor';
 import { IngestQueue } from './ingest-queue';
 import { IngestWorker } from './ingest-worker';
@@ -18,6 +19,6 @@ export class IngestModule {}
 
 @Module({
   imports: [DatabaseModule, DriveModule, PreviewModule],
-  providers: [IngestQueue, BatchProcessor, IngestWorker],
+  providers: [IngestQueue, BatchProcessor, IngestWorker, MaintenanceWorker],
 })
 export class IngestWorkerModule {}

@@ -83,6 +83,12 @@ test('payout requests reserve settled funds once and admin review is immutable a
   const duplicate = await request(`${adminPath}/${second.id}`, admin, 'PATCH', { status: 'PAID', externalReference });
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, 'PAYOUT_REFERENCE_IN_USE');
+  const paidOrder = await db.purchaseOrder.findFirstOrThrow({ where: { status: 'PAID', items: { some: { photographerId: seller.id } } } });
+  await db.purchaseOrder.update({ where: { id: paidOrder.id }, data: { status: 'REVIEW' } });
+  const unfunded = await request(`${adminPath}/${second.id}`, admin, 'PATCH', { status: 'PAID', externalReference: randomUUID() });
+  assert.equal(unfunded.status, 409);
+  assert.equal((await unfunded.json()).code, 'INSUFFICIENT_PAYOUT_BALANCE');
+  await db.purchaseOrder.update({ where: { id: paidOrder.id }, data: { status: 'PAID' } });
   const rejected = await request(`${adminPath}/${second.id}`, admin, 'PATCH', { status: 'REJECTED' });
   assert.equal(rejected.status, 200);
   assert.equal((await rejected.json()).status, 'REJECTED');
@@ -96,6 +102,20 @@ test('payout requests reserve settled funds once and admin review is immutable a
   assert.equal(counts.ledger.netIdr, counts.ledger.grossIdr - counts.ledger.commissionIdr);
   const audit = await db.auditLog.findMany({ where: { targetId: { in: [payout.id, second.id] } } });
   assert.deepEqual(audit.map(entry => entry.action).sort(), ['PAYOUT_PAID', 'PAYOUT_REJECTED', 'PAYOUT_REQUESTED', 'PAYOUT_REQUESTED']);
+});
+
+test('concurrent overview requests share one read and failed reads can retry', async () => {
+  const { OperationsService } = require('../dist/operations/operations.service');
+  let reads = 0;
+  const operations = new OperationsService({ $transaction: async () => {
+    if (++reads === 1) throw new Error('unavailable');
+    return { reads };
+  } });
+  await assert.rejects(operations.overview());
+  const [a, b] = await Promise.all([operations.overview(), operations.overview()]);
+  assert.equal(a, b);
+  assert.equal(await operations.overview(), a);
+  assert.equal(reads, 2);
 });
 
 async function fixture(t) {

@@ -116,6 +116,7 @@ function enter(event: KeyboardEvent) {
       @keydown.enter="enter"
       @keydown.esc="open = false"
     >
+    <Transition name="picker">
     <div v-if="open && !disabled" class="picker-popover">
       <p v-if="loading" class="picker-message" role="status">Mencari lokasi…</p>
       <p v-else-if="failed" class="picker-message" role="status">Lokasi gagal dimuat. Ketik lagi untuk mencoba ulang.</p>
@@ -132,5 +133,6 @@ function enter(event: KeyboardEvent) {
       </ul>
       <p v-else class="picker-message" role="status">Lokasi tidak ditemukan. Coba nama lain.</p>
     </div>
+    </Transition>
   </div>
 </template>

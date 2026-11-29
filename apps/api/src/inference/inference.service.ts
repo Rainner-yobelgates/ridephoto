@@ -4,7 +4,7 @@ export const maxEmbeddingInputBytes = 25 * 1024 * 1024;
 const maxResponseBytes = 64 * 1024;
 const supportedFormats = ['jpeg', 'png', 'webp'];
 
-type EmbeddingConfig = { url: URL; model: string; token?: string; timeout: number };
+type EmbeddingConfig = { url: URL; model: string; token?: string; timeout: number; minimum?: number };
 
 export class InferenceInputError extends Error {
   constructor() {
@@ -25,7 +25,12 @@ function embeddingConfig(env: NodeJS.ProcessEnv): EmbeddingConfig | undefined {
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 30_000) {
     throw new Error('AI_EMBEDDING_TIMEOUT_MS must be an integer from 1 to 30000');
   }
-  return { url, model, token: env.AI_EMBEDDING_TOKEN?.trim(), timeout };
+  const threshold = env.AI_MIN_COSINE_SIMILARITY?.trim();
+  const minimum = threshold ? Number(threshold) : undefined;
+  if (minimum !== undefined && (!Number.isFinite(minimum) || minimum < -1 || minimum > 1)) {
+    throw new Error('AI_MIN_COSINE_SIMILARITY must be between -1 and 1');
+  }
+  return { url, model, minimum, token: env.AI_EMBEDDING_TOKEN?.trim(), timeout };
 }
 
 function isAnimatedPng(input: Buffer): boolean {
@@ -97,6 +102,10 @@ export class InferenceService {
 
   model(): string | undefined {
     return this.config?.model;
+  }
+
+  minimumSimilarity(): number | undefined {
+    return this.config?.minimum;
   }
 
   async embedding(input: Buffer): Promise<number[]> {

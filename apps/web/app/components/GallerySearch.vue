@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { nextTick, onScopeDispose, ref } from 'vue'
+import { nextTick, onScopeDispose, ref, watch } from 'vue'
 import { useRideApi } from '~/composables/useRideApi'
 import type { GalleryScope, GallerySearchResult } from '~/utils/gallery'
 import { apiStatus } from '~/utils/ridephoto'
 
 const props = defineProps<{ scope: GalleryScope }>()
+const emit = defineEmits<{ 'result-count': [count: number | undefined] }>()
 const api = useRideApi()
 const open = ref(false)
 const fileInput = ref<HTMLInputElement>()
 const resultsTitle = ref<HTMLElement>()
 const selected = ref<File>()
+const referencePreview = ref<string>()
+watch(selected, (file, _, onCleanup) => {
+  referencePreview.value = file ? URL.createObjectURL(file) : undefined
+  const url = referencePreview.value
+  if (url) onCleanup(() => URL.revokeObjectURL(url))
+})
 const error = ref('')
 const canceled = ref(false)
 const busy = ref(false)
@@ -17,6 +24,8 @@ const result = ref<GallerySearchResult>()
 const mimeTypes = ['image/jpeg', 'image/png', 'image/webp']
 const maxSize = 8 * 1024 * 1024
 let request: AbortController | undefined
+
+watch([open, result], ([visible, matches]) => emit('result-count', visible ? matches?.total : undefined))
 
 function abortSearch() {
   request?.abort()
@@ -101,11 +110,15 @@ async function search() {
 
 <template>
   <section class="dashboard-card gallery-search" aria-labelledby="gallery-search-title">
-    <h2 id="gallery-search-title">Pencarian visual</h2>
+    <div class="gallery-search-heading">
+      <h2 id="gallery-search-title">Cari foto serupa</h2>
+      <p class="muted">Gunakan foto motormu sebagai referensi.</p>
+    </div>
     <button
-      class="button button-solid" type="button"
+      class="button button-outline" type="button"
       :aria-expanded="open" aria-controls="gallery-search-panel" @click="toggleSearch"
-    >{{ open ? 'Tutup pencarian visual' : 'Cari dengan foto motor' }}</button>
+    >{{ open ? 'Tutup' : 'Pilih foto referensi' }}</button>
+    <Transition name="reveal-panel">
     <div v-show="open" id="gallery-search-panel">
       <form class="gallery-upload" :aria-busy="busy" @submit.prevent="search">
         <div class="field">
@@ -120,6 +133,9 @@ async function search() {
           </div>
           <small id="gallery-file-hint">JPEG, PNG, atau WebP. Maksimal 8 MB.</small>
         </div>
+        <figure v-if="referencePreview" class="reference-preview" :class="{ 'reference-preview--scanning': busy }">
+          <img :src="referencePreview" alt="Pratinjau foto referensi yang dipilih">
+        </figure>
         <p id="gallery-privacy" class="muted">
           Dengan memilih “Cari foto serupa”, kamu mengizinkan RidePhoto memproses foto ini untuk mencari kemiripan.
           Foto diproses sementara dan tidak disimpan.
@@ -132,7 +148,7 @@ async function search() {
         </div>
       </form>
 
-      <p v-if="busy" class="message" role="status">Mencari foto serupa di galeri ini…</p>
+      <p v-if="busy" class="message search-busy" role="status"><span class="loading-spinner" aria-hidden="true" /> Mencari foto serupa di galeri ini…</p>
       <p v-if="canceled" class="message" role="status">Pencarian dibatalkan.</p>
       <div v-if="error" class="message message-error flex-state">
         <p role="alert">{{ error }}</p>
@@ -146,12 +162,13 @@ async function search() {
           </div>
           <a class="button button-outline" href="#galeri-manual">Lihat galeri manual</a>
         </div>
-        <GalleryPhotos :items="result.items" />
+        <GalleryPhotos :items="result.items" ranked />
       </section>
       <div v-else-if="result" class="empty-state flex-state">
         <p ref="resultsTitle" tabindex="-1"><strong>Belum ada foto yang cukup mirip.</strong></p>
         <a class="button button-outline" href="#galeri-manual">Lihat galeri manual</a>
       </div>
     </div>
+    </Transition>
   </section>
 </template>

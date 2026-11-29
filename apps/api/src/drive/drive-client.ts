@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { open, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { DriveConfig } from './drive-config';
 
 export const driveReadonlyScope = 'https://www.googleapis.com/auth/drive.readonly';
@@ -95,7 +98,7 @@ async function readJson(response: Response, limit = maxJsonBytes): Promise<Field
 
 async function googleFetch(url: string | URL, options: RequestInit, timeout = 10_000): Promise<Response> {
   try {
-    return await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout) });
+    return await fetch(url, { ...options, redirect: 'error', signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout) });
   } catch {
     throw new DriveAccessError('DRIVE_TEMPORARY');
   }
@@ -112,8 +115,8 @@ async function tokenRequest(config: DriveConfig, payload: Record<string, string>
   throw new DriveAccessError('DRIVE_TEMPORARY');
 }
 
-async function driveRequest(url: URL, token: string, timeout?: number): Promise<Response> {
-  const response = await googleFetch(url, { headers: { Authorization: `Bearer ${token}` } }, timeout);
+async function driveRequest(url: URL, token: string, timeout?: number, signal?: AbortSignal): Promise<Response> {
+  const response = await googleFetch(url, { headers: { Authorization: `Bearer ${token}` }, signal }, timeout);
   if (response.ok) return response;
   if (response.status === 403) {
     const body = await readJson(response, maxTokenBytes).catch(() => undefined);
@@ -221,29 +224,69 @@ export class GoogleDriveClient {
   }
 
   async downloadRevision(token: string, source: DriveRevision): Promise<Buffer> {
-    if (!/^\d{1,20}$/.test(source.version) || !isDriveImageMime(source.mimeType)) throw new DriveAccessError('DRIVE_INVALID');
-    const before = await this.revisionMetadata(token, source);
-    const bytes = await this.download(token, source.id, before.size);
-    const after = await this.revisionMetadata(token, source);
-    if (before.size !== after.size || bytes.length !== after.size || before.checksum !== after.checksum ||
-        (after.checksum && createHash('sha256').update(bytes).digest('hex') !== after.checksum)) {
-      throw new DriveAccessError('DRIVE_NOT_FOUND');
-    }
-    return bytes;
+    const chunks: Uint8Array[] = [];
+    const size = await this.readRevision(token, source, chunk => { chunks.push(chunk); });
+    return Buffer.concat(chunks, size);
   }
 
-  private async revisionMetadata(token: string, source: DriveRevision) {
+  async stageRevision(token: string, source: DriveRevision, signal: AbortSignal) {
+    const path = join(tmpdir(), 'ridephoto-hd-' + randomUUID());
+    const file = await open(path, 'wx+', 0o600);
+    try {
+      // An unlinked file is reclaimed when its last handle closes, including after a crash.
+      await unlink(path);
+      const size = await this.readRevision(token, source, chunk => file.writeFile(chunk), signal);
+      return { file, size };
+    } catch (error) {
+      await file.close();
+      throw error;
+    }
+  }
+
+  private async readRevision(token: string, source: DriveRevision,
+    consume: (chunk: Uint8Array) => Promise<void> | void, signal?: AbortSignal): Promise<number> {
+    if (!/^\d{1,20}$/.test(source.version) || !isDriveImageMime(source.mimeType)) throw new DriveAccessError('DRIVE_INVALID');
+    const before = await this.revisionMetadata(token, source, signal);
+    const media = await driveRequest(fileUrl(source.id, { alt: 'media' }), token, 30_000, signal);
+    if (!media.body) throw new DriveAccessError('DRIVE_TEMPORARY');
+    const reader = media.body.getReader();
+    const hash = createHash('sha256');
+    let size = 0;
+    try {
+      if (Number(media.headers.get('content-length')) > before.size) throw new DriveAccessError('DRIVE_TOO_LARGE');
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > before.size) throw new DriveAccessError('DRIVE_TOO_LARGE');
+        hash.update(value);
+        await consume(value);
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => {});
+      if (error instanceof DriveAccessError) throw error;
+      throw new DriveAccessError('DRIVE_TEMPORARY');
+    } finally {
+      reader.releaseLock();
+    }
+    const after = await this.revisionMetadata(token, source, signal);
+    if (size !== before.size || size !== after.size || before.checksum !== after.checksum ||
+        hash.digest('hex') !== after.checksum) throw new DriveAccessError('DRIVE_NOT_FOUND');
+    return size;
+  }
+
+  private async revisionMetadata(token: string, source: DriveRevision, signal?: AbortSignal) {
     const url = fileUrl(source.id, { fields: 'id,version,mimeType,size,trashed,capabilities(canDownload),sha256Checksum' });
-    const item = await readJson(await driveRequest(url, token));
+    const item = await readJson(await driveRequest(url, token, undefined, signal));
     const capabilities = item.capabilities as { canDownload?: unknown } | undefined;
     const size = typeof item.size === 'string' && /^\d+$/.test(item.size) ? Number(item.size) : NaN;
     const checksum = item.sha256Checksum;
     if (item.id !== source.id || item.version !== source.version || item.mimeType !== source.mimeType ||
         item.trashed !== false || capabilities?.canDownload !== true || !Number.isSafeInteger(size) || size < 1 ||
-        (checksum !== undefined && (typeof checksum !== 'string' || !/^[\da-f]{64}$/i.test(checksum)))) {
+        (typeof checksum !== 'string' || !/^[\da-f]{64}$/i.test(checksum))) {
       throw new DriveAccessError('DRIVE_NOT_FOUND');
     }
     if (size > maxImageBytes) throw new DriveAccessError('DRIVE_TOO_LARGE');
-    return { size, checksum: checksum?.toLowerCase() };
+    return { size, checksum: checksum.toLowerCase() };
   }
 }

@@ -60,13 +60,14 @@ async function checkout() {
 
 <template>
   <div>
-    <header class="dashboard-heading">
-      <div class="site-wrap">
-        <h1>Keranjang</h1>
+    <header class="checkout-heading">
+      <div class="site-wrap checkout-wrap">
+        <NuxtLink class="checkout-back text-button" to="/galeri">Kembali ke galeri</NuxtLink>
+        <h1>Keranjang &amp; pembayaran QRIS</h1>
         <p>Tinjau foto dan harga sebelum membayar dengan QRIS.</p>
       </div>
     </header>
-    <div class="site-wrap dashboard-body">
+    <div class="site-wrap checkout-wrap dashboard-body">
       <p v-if="!ready" class="empty-state" role="status">Memuat keranjang…</p>
       <section v-else-if="!items.length" class="dashboard-card rider-card" aria-labelledby="cart-empty">
         <div>
@@ -87,7 +88,7 @@ async function checkout() {
               <div>
                 <h3>Foto {{ index + 1 }} · {{ item.photographerName }}</h3>
                 <p>{{ item.license }}</p>
-                <p>{{ formatPrice(item.priceIdr) }}</p>
+                <p class="checkout-item-price">{{ formatPrice(item.priceIdr) }}</p>
               </div>
               <button
                 class="button button-outline" type="button" :disabled="busy"
@@ -96,7 +97,7 @@ async function checkout() {
             </li>
           </ul>
         </section>
-        <section class="dashboard-card" aria-labelledby="cart-total">
+        <section class="dashboard-card checkout-panel" aria-labelledby="cart-total">
           <h2 id="cart-total">Ringkasan pembayaran</h2>
           <p class="cart-total">
             <span>{{ items.length }} foto</span>
@@ -110,7 +111,7 @@ async function checkout() {
           <p v-if="overLimit" class="message message-error" role="alert">
             Total pesanan melebihi batas {{ formatPrice(maxOrderIdr) }}. Kurangi jumlah foto untuk melanjutkan.
           </p>
-          <p v-if="config.status.value === 'pending'" class="muted" role="status">Memeriksa pembayaran QRIS…</p>
+          <p v-if="config.status.value === 'pending'" class="muted search-busy" role="status"><span class="loading-spinner" aria-hidden="true" /> Memeriksa pembayaran QRIS…</p>
           <div v-else-if="config.status.value === 'error'" class="message message-error">
             <p role="alert">Pembayaran QRIS gagal diperiksa.</p>
             <button class="text-button" type="button" @click="config.refresh()">Coba lagi</button>
@@ -124,10 +125,10 @@ async function checkout() {
           <NuxtLink v-else-if="!account" class="button button-solid" to="/akun?lanjut=keranjang">Masuk untuk bayar</NuxtLink>
           <p v-else-if="account.role !== 'RIDER'" class="message">Pembayaran tersedia untuk akun rider.</p>
           <button v-else class="button button-solid" type="button" :disabled="busy || overLimit" @click="checkout">
+            <span v-if="busy" class="loading-spinner" aria-hidden="true" />
             {{ busy ? 'Membuat pesanan…' : 'Buat pesanan QRIS' }}
           </button>
           <div class="gallery-actions">
-            <NuxtLink class="text-button" to="/galeri">Kembali ke galeri</NuxtLink>
             <NuxtLink v-if="account?.role === 'RIDER'" class="text-button" to="/pesanan">Riwayat pesanan</NuxtLink>
           </div>
         </section>

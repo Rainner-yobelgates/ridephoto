@@ -32,18 +32,22 @@ test('public gallery scopes published inventory and rechecks visibility before s
   const gallery = query => fetch(`${api}/v1/gallery?zoneId=${locations.ZONE}&date=${date}${query ?? ''}`);
   const preview = id => fetch(`${api}/v1/gallery/${id}/preview`);
 
+  const sharedTime = new Date('2026-01-01T12:00:00.123Z');
+  await db.photo.updateMany({ where: { id: { in: [shown.id, second.id] } }, data: { createdAt: sharedTime } });
   const response = await gallery('&limit=1');
   assert.equal(response.status, 200);
   const page = await response.json();
-  assert.equal(page.total, 2);
-  assert.equal(page.page, 1);
+  assert.equal(page.hasNext, true);
+  assert.ok(page.nextCursor);
   assert.equal(page.limit, 1);
   assert.equal(page.items.length, 1);
   assert.deepEqual(page.zone, { id: locations.ZONE, name: 'ZONE' });
   assert.equal(page.visualSearchEnabled, false);
-  const secondPage = await (await gallery('&limit=1&page=2')).json();
+  const secondPage = await (await gallery('&limit=1&cursor=' + encodeURIComponent(page.nextCursor))).json();
   assert.deepEqual([page.items[0].id, secondPage.items[0].id].sort(), [shown.id, second.id].sort());
-  assert.deepEqual((await (await gallery('&limit=1&page=9')).json()).items, []);
+  assert.equal(secondPage.hasNext, false);
+  assert.equal(secondPage.nextCursor, null);
+  assert.equal((await gallery('&cursor=invalid')).status, 400);
   const selectedSession = await (await gallery(`&sessionId=${shown.sessionId}`)).json();
   assert.deepEqual(selectedSession.items, [{
     id: shown.id, width: 64, height: 48, priceIdr: 30000, license: 'PERSONAL_USE',
@@ -79,8 +83,10 @@ test('visual search ranks eligible current-model vectors and bounds anonymous up
   const asVector = (first, second = 0) => [first, second, ...Array(510).fill(0)];
   const model = 'fixture-model';
   let providerError;
+  let minimum;
   const { api, db, input, locations, makePhoto, makeSession } = await fixture(t, {
     model: () => model,
+    minimumSimilarity: () => minimum,
     embedding: async () => {
       if (providerError) throw providerError;
       return asVector(1);
@@ -96,8 +102,8 @@ test('visual search ranks eligible current-model vectors and bounds anonymous up
   const otherZone = await makePhoto('Other zone', { sessionId: await makeSession({ zoneId: locations.OTHER }) });
   const invalidSpot = await makePhoto('Wrong spot', { spotId: locations.CANDIDATE });
   const insert = (photo, vector, version = 'v1', versionedModel = model, status = 'READY') => db.$executeRaw`
-    INSERT INTO "PhotoEmbedding" ("photoId", "sourceVersion", "model", "vector", "status", "updatedAt")
-    VALUES (${photo.id}, ${version}, ${versionedModel}, CAST(${vector && JSON.stringify(vector)} AS vector), CAST(${status} AS "EmbeddingStatus"), now())
+    INSERT INTO "PhotoEmbedding" ("photoId", "sourceVersion", "sourcePreviewKey", "model", "vector", "status", "updatedAt")
+    VALUES (${photo.id}, ${version}, (SELECT "previewKey" FROM "Photo" WHERE id = ${photo.id}), ${versionedModel}, CAST(${vector && JSON.stringify(vector)} AS vector), CAST(${status} AS "EmbeddingStatus"), now())
   `;
   await insert(best, asVector(1));
   await insert(lower, asVector(1, 1));
@@ -148,7 +154,12 @@ test('visual search ranks eligible current-model vectors and bounds anonymous up
   assert.equal(results.total, 24);
   assert.equal(results.items.length, 24);
   assert.deepEqual(results.items.slice(0, 2).map(item => item.id), [best.id, lower.id]);
-  for (let i = 0; i < 3; i++) assert.equal((await search()).status, 200);
+  minimum = 0.9;
+  assert.deepEqual((await (await search()).json()).items.map(photo => photo.id), [best.id]);
+  await db.photoEmbedding.update({ where: { photoId: best.id }, data: { status: 'FAILED' } });
+  const weakOnly = await search();
+  assert.deepEqual(await weakOnly.json(), { items: [], total: 0 });
+  assert.equal((await search()).status, 200);
   assert.equal((await search()).status, 429);
   assert.equal((await search(locations.ZONE, input, { address: address.replace(/::1$/, '::2') })).status, 200);
 });
@@ -228,13 +239,13 @@ async function fixture(t, inference) {
     testing.overrideProvider(InferenceService).useValue(inference);
   }
   app = (await testing.compile()).createNestApplication({ logger: false });
-  const oldProxy = process.env.AUTH_TRUST_PROXY_HOPS;
+  const oldProxy = process.env.AUTH_TRUST_PROXY_IP;
   try {
-    process.env.AUTH_TRUST_PROXY_HOPS = inference ? '1' : '0';
+    process.env.AUTH_TRUST_PROXY_IP = inference ? '127.0.0.1' : '';
     configureHttp(app);
   } finally {
-    if (oldProxy === undefined) delete process.env.AUTH_TRUST_PROXY_HOPS;
-    else process.env.AUTH_TRUST_PROXY_HOPS = oldProxy;
+    if (oldProxy === undefined) delete process.env.AUTH_TRUST_PROXY_IP;
+    else process.env.AUTH_TRUST_PROXY_IP = oldProxy;
   }
   await app.listen(0, '127.0.0.1');
   return { api: new URL(await app.getUrl()).origin, db, input, locations, makePhoto, makeSession };

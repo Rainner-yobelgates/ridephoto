@@ -4,7 +4,6 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOkResponse, ApiProduces, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { PagedQuery } from '../catalog/catalog.openapi';
 import { bodyFields, type Fields } from '../catalog/validation';
 import { GalleryService, searchResultLimit } from './gallery.service';
 import { VisualSearchGuard } from './visual-search.guard';
@@ -38,17 +37,18 @@ export class GalleryController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  @PagedQuery()
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  @ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } })
   @ApiQuery({ name: 'zoneId', required: true, schema: id })
   @ApiQuery({ name: 'date', required: true, schema: date })
   @ApiQuery({ name: 'sessionId', required: false, schema: id })
   @ApiOkResponse({ schema: {
     type: 'object',
-    required: ['items', 'total', 'page', 'limit', 'zone', 'visualSearchEnabled'],
+    required: ['items', 'hasNext', 'nextCursor', 'limit', 'zone', 'visualSearchEnabled'],
     properties: {
       items: { type: 'array', items: photo },
-      total: { type: 'integer' },
-      page: { type: 'integer' },
+      hasNext: { type: 'boolean' },
+      nextCursor: { type: 'string', nullable: true },
       limit: { type: 'integer' },
       zone: { type: 'object', nullable: true, properties: { id, name: { type: 'string' } }, required: ['id', 'name'] },
       visualSearchEnabled: { type: 'boolean' },

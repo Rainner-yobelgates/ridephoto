@@ -12,7 +12,7 @@ Halaman `/status` memeriksa liveness melalui SSR. Tombol **Periksa lagi** menjal
 
 ## Akun dan katalog
 
-Path endpoint di bawah memakai prefiks `/v1`. Daftar menggunakan respons `{items,page,limit,total}`. Kirim mutasi dari origin web yang sesuai. Endpoint terlindungi menggunakan cookie `ridephoto_session`. Klien menerima `401` saat sesi tidak berlaku dan `403` jika peran atau origin ditolak.
+Path endpoint di bawah memakai prefiks `/v1`. Selain galeri publik, daftar menggunakan respons `{items,page,limit,total}`. Kirim mutasi dari origin web yang sesuai. Endpoint terlindungi menggunakan cookie `ridephoto_session`. Klien menerima `401` saat sesi tidak berlaku dan `403` jika peran atau origin ditolak.
 
 | Endpoint | Akses dan hasil |
 | --- | --- |
@@ -45,7 +45,7 @@ Route di bawah memakai prefiks `/v1/photographer` dan membutuhkan akun fotografe
 
 | Endpoint | Hasil |
 | --- | --- |
-| `GET /v1/gallery` | Daftar preview terbit lintas fotografer dengan `zoneId`, `date`, `sessionId` opsional dan pagination. Respons menyertakan `visualSearchEnabled`. |
+| `GET /v1/gallery` | Daftar preview terbit lintas fotografer dengan `zoneId`, `date`, `sessionId` opsional, `limit` (1–100) dan `cursor`. Respons berisi `items`, `zone`, `limit`, `hasNext`, `nextCursor` dan `visualSearchEnabled`. Kirim kembali `nextCursor` dengan filter yang sama. Mulai dari awal saat filter berubah. |
 | `GET /v1/gallery/:id/preview` | WebP ber-watermark untuk foto yang masih memenuhi syarat publikasi. |
 | `POST /v1/gallery/search` | Unggah multipart berupa `image`, `zoneId`, `date`, dan `sessionId` opsional. Batas gambar 8 MiB. Mengembalikan maksimal 24 kandidat. Akses dibatasi per IP dan bergantung pada provider. |
 
@@ -68,10 +68,12 @@ Jika file sumber hilang atau berubah, unduhan tertahan dan status pembayaran tet
 
 | Endpoint | Hasil |
 | --- | --- |
-| `GET /v1/admin/operations` | Ringkasan status batch, embedding, order dan payout, serta total ledger. |
+| `GET /v1/admin/operations` | Ringkasan status batch, embedding, order dan payout, serta total ledger. Ringkasan dapat tertinggal 15 detik per proses API. |
 | `GET /v1/photographer/payouts` | Saldo yang tersedia, ambang minimum, dan riwayat pencairan milik akun. |
 | `POST /v1/photographer/payouts` | Fotografer terverifikasi mengajukan nominal rupiah. Satu pengajuan aktif menahan dana hingga ditinjau. |
 | `GET /v1/admin/payouts` | Antrean pencairan dari semua fotografer. |
 | `PATCH /v1/admin/payouts/:id` | Admin menolak pengajuan atau mencatat transfer eksternal yang sudah diverifikasi. Referensi unik diperlukan saat mencatat transfer. |
 
 Mutasi payout memakai sesi dan origin yang sama. Permintaan, penolakan, serta pencatatan pembayaran disimpan di audit. Payout membutuhkan `RIDEPHOTO_PAYOUT_MIN_IDR` yang ditetapkan operator.
+
+Pesanan `REVIEW` bisa diperiksa kembali lewat endpoint refresh. Server meminta status ke Midtrans dengan ID pesanan yang sama dan mencocokkan nominal IDR serta ID transaksi. Settlement QRIS yang diterima dapat membuka unduhan. Refresh untuk `REVIEW` tidak membuat tagihan baru. Unduhan GET bisa mengembalikan `429 DOWNLOAD_BUSY` ketika kuota transfer akun atau platform penuh.

@@ -1,6 +1,6 @@
-# Panduan kerja Ridephoto
+# Panduan kerja RidePhoto
 
-Ridephoto adalah proyek marketplace foto riding. Sumber rancangan awalnya adalah *Blueprint v1.1*, 27 November 2026. RidePhoto adalah nama kerja dalam PDF. Nama merek publik masih terbuka.
+RidePhoto adalah proyek marketplace foto riding. Sumber rancangan awalnya adalah *Blueprint v1.1*, 27 November 2026. Gunakan RidePhoto pada antarmuka publik.
 
 ## Mulai dari dokumen yang sesuai
 

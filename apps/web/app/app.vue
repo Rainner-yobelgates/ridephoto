@@ -24,14 +24,14 @@ await callOnce('ridephoto-auth', refresh)
         RidePhoto<span class="logo-dot" aria-hidden="true">.</span>
       </NuxtLink>
       <nav class="main-nav" aria-label="Navigasi utama">
-        <NuxtLink class="nav-discover" to="/">Jelajah</NuxtLink>
+        <NuxtLink class="nav-discover" to="/#zona-foto">Lokasi</NuxtLink>
         <NuxtLink to="/galeri">Galeri</NuxtLink>
-        <NuxtLink :aria-label="`Keranjang, ${cart.items.value.length} foto`" to="/keranjang">
-          Keranjang<span v-if="cart.items.value.length" class="cart-nav-count" aria-hidden="true">{{ cart.items.value.length }}</span>
+        <NuxtLink class="nav-cart" :aria-label="`Keranjang, ${cart.items.value.length} foto`" to="/keranjang">
+          <span class="gallery-bag" aria-hidden="true" /><span class="nav-cart-label">Keranjang</span><span v-if="cart.items.value.length" class="cart-nav-count" aria-hidden="true">{{ cart.items.value.length }}</span>
         </NuxtLink>
         <span v-if="cart.ready.value" class="sr-only" role="status">{{ cart.items.value.length }} foto di keranjang</span>
-        <NuxtLink v-if="account" class="button button-lime" to="/dashboard">Dasbor</NuxtLink>
-        <NuxtLink v-else class="button button-lime" to="/akun">Masuk</NuxtLink>
+        <NuxtLink v-if="account" class="button button-solid" to="/dashboard">Dasbor</NuxtLink>
+        <NuxtLink v-else class="button button-solid" to="/akun">Masuk</NuxtLink>
       </nav>
     </div>
   </header>

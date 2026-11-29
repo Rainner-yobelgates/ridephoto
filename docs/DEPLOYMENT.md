@@ -40,3 +40,19 @@ Untuk instalasi Compose yang sudah memiliki data, cadangkan PostgreSQL dan previ
 2. Siapkan image baru dengan `docker compose build`. Hentikan API dan worker lama sebelum mengubah PostgreSQL. Dari koneksi administratif yang memakai database `postgres`, jalankan `ALTER DATABASE <nama_db_lama> RENAME TO ridephoto` dan `ALTER ROLE <role_aplikasi_lama> RENAME TO ridephoto_app`. Pastikan role memakai password SCRAM, atau set ulang password role agar sesuai dengan `APP_DB_PASSWORD`.
 3. Hentikan PostgreSQL, Redis, dan Nginx lama sebelum menjalankan `docker compose up -d --wait`. Jalankan perintah tanpa menghapus volume. Migrasi menambah hak role baru dan memindahkan email akun demo ke domain `@ridephoto.test`.
 4. Periksa kesiapan API, login di alamat baru, dan isi katalog. Cookie sesi memiliki nama baru sehingga pengguna masuk lagi. Tautan unduhan yang diterbitkan sebelumnya bisa diminta ulang dari pesanan.
+
+## Pemeliharaan inventori
+
+Worker membersihkan hingga 250 sesi login kedaluwarsa per siklus (30 detik). Pemindaian preview membaca hingga 100 objek terkelola per siklus, dengan jeda satu jam setelah putaran selesai. File berumur lebih dari 24 jam dapat dihapus setelah worker mengunci batch dan memeriksa semua referensi foto, termasuk foto nonaktif. Batch dalam antrean atau sedang diproses dilewati. Objek dari batch yang telah dihapus tetap diperiksa referensinya. Setiap render baru memiliki key unik sehingga percobaan penghapusan lama tidak dapat menyentuh render berikutnya. Gunakan volume atau bucket privat yang khusus untuk satu deployment. Untuk S3, worker memerlukan ListBucket dan DeleteObject selain GetObject dan PutObject. Pada bucket dengan versioning, atur retensi versi noncurrent sesuai kebijakan backup.
+
+## IP klien di belakang TLS
+
+Compose menempatkan Nginx di alamat khusus pada network aplikasi. API hanya membaca header terusan dari alamat tersebut. Jika subnet bentrok, ganti `RIDEPHOTO_APPLICATION_SUBNET` dan `RIDEPHOTO_NGINX_IP` bersama. Di luar Compose, isi `AUTH_TRUST_PROXY_IP` dengan alamat Nginx yang dilihat socket API. Konfigurasi kosong menggunakan alamat koneksi langsung.
+
+Untuk proxy TLS, set `RIDEPHOTO_TLS_TRUST_FILE` ke path file konfigurasi privat yang berisi `set_real_ip_from <IP-peer-TLS>;` dengan IP aktual yang dilihat Nginx. Proxy TLS harus menimpa X-Forwarded-For dari alamat koneksi klien. Batasi akses ke port ingress agar hanya peer itu yang dapat terhubung. Jika NAT membuat beberapa pengirim terlihat sebagai satu peer, beri proxy jalur jaringan khusus sebelum mempercayai alamat tersebut. Cek dua klien berbeda melalui origin HTTPS sesudah deployment.
+
+## Pengiriman HD dan revisi lama
+
+Semua replika API berbagi kuota Redis. Default 2 transfer per akun dan 8 total, dengan batas waktu 120 detik. Siapkan ruang temporer privat hingga 25 MiB per transfer aktif. API menulis sambil menghitung SHA-256, kemudian memeriksa metadata Drive, status paid dan token sebelum mengirim file. Batas tercapai menghasilkan HTTP 429. Jika Redis tidak tersedia API menolak transfer baru. Nginx mengalirkan unduhan tanpa buffering respons.
+
+Deploy migrasi `20261128070000_embedding_revision` sebelum kode API/worker baru. Untuk koleksi sebelum perubahan ini, jalankan indexing ulang per batch dan tinjau lalu publikasikan kembali preview. Preview lama tetap mengikuti status publikasi sampai batch diindeks ulang. Key render baru membedakan sumber terverifikasi dari cache lama. Embedding lama keluar dari hasil visual sampai worker memverifikasi ulang sumbernya.

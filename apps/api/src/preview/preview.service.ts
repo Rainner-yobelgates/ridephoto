@@ -1,6 +1,6 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, opendir, lstat, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
@@ -115,6 +115,57 @@ export class PreviewService {
     }
     const file = await open(resolve(this.directory, key), 'r');
     return file.createReadStream();
+  }
+
+  async *inventory(): AsyncGenerator<{ key: string; modified: number }> {
+    const managed = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/[a-f0-9]{64}(?:-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?\.webp$/;
+    if (this.remote) {
+      let token: string | undefined;
+      do {
+        const page = await this.remote.client.send(new ListObjectsV2Command({
+          Bucket: this.remote.bucket, MaxKeys: 100, ContinuationToken: token,
+        }), { abortSignal: AbortSignal.timeout(5000) });
+        for (const object of page.Contents ?? []) {
+          if (object.Key && object.LastModified && managed.test(object.Key)) {
+            yield { key: object.Key, modified: object.LastModified.getTime() };
+          }
+        }
+        token = page.NextContinuationToken;
+      } while (token);
+      return;
+    }
+    let root;
+    try {
+      root = await opendir(this.directory);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
+    }
+    for await (const batch of root) {
+      if (!batch.isDirectory() || !/^[a-f0-9-]{36}$/.test(batch.name)) continue;
+      const dir = await opendir(resolve(this.directory, batch.name));
+      for await (const file of dir) {
+        const key = `${batch.name}/${file.name}`;
+        if (!file.isFile() || !managed.test(key)) continue;
+        const stats = await lstat(resolve(this.directory, key)).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+        if (stats?.isFile()) yield { key, modified: stats.mtimeMs };
+      }
+    }
+  }
+
+  async remove(keys: string[]) {
+    if (!keys.length) return;
+    const safe = keys.map(key => previewKey(key));
+    if (this.remote) {
+      const result = await this.remote.client.send(new DeleteObjectsCommand({
+        Bucket: this.remote.bucket, Delete: { Objects: safe.map(Key => ({ Key })), Quiet: true },
+      }), { abortSignal: AbortSignal.timeout(3000) });
+      if (result.Errors?.length) throw new Error('Preview removal incomplete');
+    } else {
+      await Promise.all(safe.map(key => rm(resolve(this.directory, key), { force: true })));
+    }
   }
 
   onModuleDestroy() {

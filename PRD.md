@@ -1,4 +1,4 @@
-# PRD Ridephoto
+# PRD RidePhoto
 
 Status rancangan MVP. Sumber *Blueprint v1.1*, 27 November 2026, hlm. 3–7 dan 24–31.
 

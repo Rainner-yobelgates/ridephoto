@@ -22,5 +22,5 @@ test('settled or refunded orders are not reset by old gateway events', () => {
   assert.equal(permitsStatus('PAID', 'PENDING'), false);
   assert.equal(permitsStatus('PAID', 'REFUNDED'), true);
   assert.equal(permitsStatus('REFUNDED', 'PAID'), false);
-  assert.equal(permitsStatus('REVIEW', 'PAID'), false);
+  assert.equal(permitsStatus('REVIEW', 'PAID'), true);
 });

@@ -21,3 +21,5 @@ Migrasi `20261128030000_midtrans_checkout` menambahkan pesanan, item dengan snap
 Migrasi `20261128040000_payout_operations` menambahkan `PayoutRequest`. Saldo dihitung dari ledger pesanan yang selesai atau dibalik dikurangi payout tertahan dan yang sudah dicatat. Pesanan yang sedang ditinjau ditahan. Perubahan ledger serta payout memakai lock transaksi per fotografer. Payout yang selesai menyimpan peninjau, waktu dan referensi transfer unik.
 
 Aturan dan kunci yang perlu dibuktikan pada migrasi domain tercantum di [arsitektur produk](../architecture.md), [aturan bisnis](BUSINESS_RULES.md), dan [rencana implementasi](IMPLEMENTATION_PLAN.md).
+
+Untuk publikasi, `Batch.embeddingPending` dan indeks parsial batch terbit memberi worker daftar kerja yang tahan restart. Pemindaian pemulihan menggunakan cursor ID. Indeks `Photo.previewKey` melayani pemeriksaan referensi sebelum penghapusan. Validasi saldo payout tetap memakai transaksi dan lock fotografer yang sama dengan perubahan ledger.

@@ -4,7 +4,7 @@ const { createHash, randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 
 test('an authenticated paid buyer can download only the purchased Drive revision', {
-  skip: !process.env.TEST_DATABASE_URL, timeout: 15_000,
+  skip: !process.env.TEST_DATABASE_URL || !process.env.REDIS_URL, timeout: 15_000,
 }, async t => {
   const { Test } = require('@nestjs/testing');
   const { PrismaService } = require('../dist/database/prisma.service');
@@ -39,6 +39,8 @@ test('an authenticated paid buyer can download only the purchased Drive revision
   let revision = item.sourceVersion;
   let scenario = 'available';
   let mediaReads = 0;
+  const started = Promise.withResolvers();
+  const resume = Promise.withResolvers();
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === 'https://oauth2.googleapis.com/token') {
       assert.equal(options.body.get('refresh_token'), 'private-refresh');
@@ -48,7 +50,12 @@ test('an authenticated paid buyer can download only the purchased Drive revision
     assert.equal(options.headers.Authorization, 'Bearer fixture-access');
     assert.equal(url.pathname, `/drive/v3/files/${item.sourceId}`);
     if (url.searchParams.get('alt') === 'media') {
-      mediaReads++;
+      if (scenario === 'hold') {
+        started.resolve();
+        await resume.promise;
+      } else {
+        mediaReads++;
+      }
       if (scenario === 'refund-during-download') await db.purchaseOrder.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
       if (scenario === 'disconnect-during-download') await db.driveConnection.delete({ where: { photographerId: photographer.id } });
       return new Response(content);
@@ -87,6 +94,18 @@ test('an authenticated paid buyer can download only the purchased Drive revision
   assert.match(downloaded.headers.get('content-disposition'), /^attachment; filename="photo.jpg"; filename\*=UTF-8''_Rid%C3%A9__\.jpg$/);
   assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), content);
 
+  scenario = 'hold';
+  const holding = request(url, buyer.token);
+  try {
+    await started.promise;
+    const busy = await request(url, buyer.token);
+    assert.equal(busy.status, 429);
+    assert.equal((await busy.json()).code, 'DOWNLOAD_BUSY');
+  } finally {
+    resume.resolve();
+  }
+  assert.deepEqual(Buffer.from(await (await holding).arrayBuffer()), content);
+  scenario = 'available';
   revision = '43';
   const revised = await request(url, buyer.token);
   assert.equal(revised.status, 409);
@@ -116,7 +135,7 @@ test('an authenticated paid buyer can download only the purchased Drive revision
 });
 
 const testConfig = {
-  DOWNLOAD_TOKEN_KEY: '59'.repeat(32), DRIVE_TOKEN_KEY: '41'.repeat(32), GOOGLE_DRIVE_CLIENT_ID: 'fixture-client',
+  HD_DOWNLOAD_ACCOUNT_LIMIT: '1', DOWNLOAD_TOKEN_KEY: '59'.repeat(32), DRIVE_TOKEN_KEY: '41'.repeat(32), GOOGLE_DRIVE_CLIENT_ID: 'fixture-client',
   GOOGLE_DRIVE_CLIENT_SECRET: 'fixture-secret', GOOGLE_DRIVE_REDIRECT_URI: 'https://rides.example/v1/photographer/drive/callback',
 };
 

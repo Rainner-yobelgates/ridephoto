@@ -225,7 +225,10 @@ async function mutateBatch(batch: PhotographerBatch, published?: boolean) {
                   </div>
                 </div>
                 <p>{{ formatPrice(batch.priceIdr) }} per foto · {{ batch.license }}</p>
-                <p>{{ batch.indexedCount }} foto diindeks · {{ batch.skippedCount }} dilewati</p>
+                <p class="batch-counts">
+                  <MotionCount :value="batch.indexedCount" /> foto diindeks · <MotionCount :value="batch.skippedCount" /> dilewati
+                </p>
+                <div v-if="batch.indexStatus === 'PROCESSING'" class="batch-progress" role="progressbar" aria-label="Sedang mengindeks foto" />
                 <p v-if="batch.indexStatus === 'FAILED'" class="message message-error">{{ indexErrorLabel(batch.errorCode) }}</p>
                 <p v-if="actionId === batch.id && reviewId !== batch.id && batchAction.error.value" class="message message-error" role="alert">{{ batchAction.error.value }}</p>
                 <p v-if="actionId === batch.id && reviewId !== batch.id && batchAction.success.value" class="message message-success" role="status">{{ batchAction.success.value }}</p>

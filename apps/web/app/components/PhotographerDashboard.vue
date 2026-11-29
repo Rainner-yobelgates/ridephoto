@@ -57,6 +57,7 @@ onMounted(() => {
   if (driveCallback.value) void router.replace({ query: { ...route.query, drive: undefined } })
 })
 watch(tab, loadTab)
+const toast = computed(() => tab.value === 'sessions' ? schedule.success.value : tab.value === 'proposals' ? proposal.success.value : '')
 watch(verified, (allowed) => { if (!allowed && (tab.value === 'batches' || tab.value === 'payouts')) tab.value = 'sessions' })
 watch(zone, () => { spot.value = null })
 
@@ -137,13 +138,16 @@ async function proposeLocation() {
       </div>
     </section>
 
-    <nav class="dashboard-nav" aria-label="Dasbor fotografer">
+    <div class="photographer-layout">
+    <nav class="dashboard-nav photographer-nav" aria-label="Dasbor fotografer">
       <button
         v-for="(label, key) in tabs" :key="key" type="button"
         :aria-current="tab === key ? 'page' : undefined" @click="tab = key"
       >{{ label }}</button>
     </nav>
 
+    <Transition name="workspace" mode="out-in">
+    <div :key="tab" class="photographer-panel">
     <section v-if="tab === 'sessions'" class="dashboard-workspace" aria-labelledby="schedule-title">
       <div v-if="verified" class="dashboard-card">
         <h2 id="schedule-title">Buat jadwal</h2>
@@ -183,7 +187,6 @@ async function proposeLocation() {
             </div>
           </div>
           <p v-if="schedule.error.value" class="message message-error" role="alert">{{ schedule.error.value }}</p>
-          <p v-if="schedule.success.value" class="message message-success" role="status">{{ schedule.success.value }}</p>
           <button class="button button-solid" type="submit" :disabled="schedule.busy.value">
             {{ schedule.busy.value ? 'Menyimpan…' : 'Simpan jadwal' }}
           </button>
@@ -224,7 +227,6 @@ async function proposeLocation() {
             <textarea id="proposal-notes" v-model="notes" rows="3" maxlength="1000" />
           </div>
           <p v-if="proposal.error.value" class="message message-error" role="alert">{{ proposal.error.value }}</p>
-          <p v-if="proposal.success.value" class="message message-success" role="status">{{ proposal.success.value }}</p>
           <button class="button button-solid" type="submit" :disabled="proposal.busy.value">
             {{ proposal.busy.value ? 'Mengirim…' : 'Kirim usulan' }}
           </button>
@@ -252,5 +254,9 @@ async function proposeLocation() {
         </DashboardList>
       </div>
     </section>
+    </div>
+    </Transition>
+    </div>
+    <DashboardToast :text="toast" />
   </div>
 </template>

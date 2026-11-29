@@ -20,6 +20,8 @@ const orderRequest = await useAsyncData(
 const order = computed(() => orderRequest.data.value?.id === id.value ? orderRequest.data.value : undefined)
 const qrUrl = computed(() => order.value?.status === 'PENDING' ? allowedQrisUrl(order.value.qrUrl) : undefined)
 const qrUnavailable = ref(false)
+const qrLoaded = ref(false)
+const qrImage = ref<HTMLImageElement>()
 const qrAttempt = ref(0)
 const refreshing = ref(false)
 const refreshError = ref('')
@@ -27,7 +29,12 @@ const refreshMessage = ref('')
 const downloading = ref('')
 const downloadErrors = ref<Record<string, string>>({})
 
-watch(qrUrl, () => { qrUnavailable.value = false })
+watch(qrImage, (image) => {
+  if (!image?.complete) return
+  qrLoaded.value = image.naturalWidth > 0
+  qrUnavailable.value = !qrLoaded.value
+})
+watch(qrUrl, () => { qrUnavailable.value = false; qrLoaded.value = false })
 watch(id, () => {
   qrUnavailable.value = false
   refreshError.value = ''
@@ -46,6 +53,7 @@ async function refreshOrder() {
     if (currentId !== id.value) return
     orderRequest.data.value = updated
     qrUnavailable.value = false
+    qrLoaded.value = false
     qrAttempt.value++
     refreshMessage.value = 'Status pembayaran diperbarui.'
   } catch (failure) {
@@ -86,14 +94,14 @@ async function download(itemId: string) {
 
 <template>
   <div>
-    <header class="dashboard-heading">
-      <div class="site-wrap">
+    <header class="checkout-heading">
+      <div class="site-wrap checkout-wrap">
+        <NuxtLink class="checkout-back text-button" to="/pesanan">Riwayat pesanan</NuxtLink>
         <h1>Detail pesanan</h1>
         <p v-if="order"><time :datetime="order.createdAt">{{ prettyOrderDate(order.createdAt) }} WIB</time></p>
       </div>
     </header>
-    <div class="site-wrap gallery-body">
-      <div><NuxtLink class="button button-outline" to="/pesanan">Riwayat pesanan</NuxtLink></div>
+    <div class="site-wrap checkout-wrap gallery-body">
       <p v-if="accountStatus === 'pending'" class="empty-state" role="status">Memeriksa akun…</p>
       <div v-else-if="accountStatus === 'error'" class="empty-state flex-state">
         <p role="alert">Akun gagal dimuat.</p>
@@ -118,7 +126,7 @@ async function download(itemId: string) {
               <div>
                 <h3>Foto {{ index + 1 }} · {{ item.photographerName }}</h3>
                 <p>{{ item.license }}</p>
-                <p>{{ formatPrice(item.priceIdr) }}</p>
+                <p class="checkout-item-price">{{ formatPrice(item.priceIdr) }}</p>
               </div>
               <button
                 v-if="order.status === 'PAID'" class="button button-solid" type="button" :disabled="!!downloading"
@@ -132,18 +140,26 @@ async function download(itemId: string) {
             </li>
           </ul>
         </section>
-        <section class="dashboard-card" aria-labelledby="order-payment">
+        <section class="dashboard-card checkout-panel" :data-payment-status="order.status" aria-labelledby="order-payment">
           <h2 id="order-payment">Pembayaran QRIS</h2>
           <p class="cart-total"><span>Total pesanan</span><strong>{{ formatPrice(order.totalIdr) }}</strong></p>
           <span class="status-tag" :data-status="order.status" role="status">{{ orderStatusLabels[order.status] }}</span>
-          <template v-if="order.status === 'PENDING'">
+          <p v-if="order.status === 'PAID'" class="payment-success message message-success" role="status">
+            <span class="payment-check" aria-hidden="true">&#10003;</span>
+            Pembayaran diterima. Unduh foto HD dari daftar pesanan.
+          </p>
+          <template v-else-if="order.status === 'PENDING'">
             <p v-if="qrUrl && !qrUnavailable" class="muted">Pindai kode dengan aplikasi yang mendukung QRIS. Setelah membayar, periksa status pembayaran.</p>
             <p v-else-if="qrUnavailable" class="message">Kode QRIS gagal dimuat. Periksa status pembayaran untuk mencoba lagi.</p>
             <p v-else class="message">Kode QRIS belum tersedia. Periksa status pembayaran untuk memuatnya.</p>
-            <img
-              v-if="qrUrl && !qrUnavailable" :key="qrAttempt" class="qris-image" :src="qrUrl"
-              alt="Kode QRIS Midtrans" width="256" height="256" referrerpolicy="no-referrer" @error="qrUnavailable = true"
-            >
+            <div v-if="qrUrl && !qrUnavailable" class="qris-frame" :aria-busy="!qrLoaded">
+              <p v-if="!qrLoaded" class="qris-loading" role="status"><span class="loading-spinner" aria-hidden="true" /> Memuat kode QRIS</p>
+              <img
+                ref="qrImage" :key="qrAttempt" class="qris-image" :src="qrUrl"
+                alt="Kode QRIS Midtrans" width="256" height="256" referrerpolicy="no-referrer"
+                @load="qrLoaded = true" @error="qrUnavailable = true"
+              >
+            </div>
           </template>
           <p v-else-if="order.status === 'REVIEW'" class="message">Pembayaran sedang ditinjau. Periksa lagi untuk melihat status terbaru.</p>
           <p v-else-if="order.status === 'EXPIRED'" class="message">Kode QRIS pesanan ini sudah kedaluwarsa.</p>
@@ -152,7 +168,7 @@ async function download(itemId: string) {
           <button
             v-if="order.status === 'PENDING' || order.status === 'REVIEW'" class="button button-outline" type="button"
             :disabled="refreshing" @click="refreshOrder"
-          >{{ refreshing ? 'Memeriksa…' : 'Periksa status pembayaran' }}</button>
+          ><span v-if="refreshing" class="loading-spinner" aria-hidden="true" />{{ refreshing ? 'Memeriksa…' : 'Periksa status pembayaran' }}</button>
         </section>
       </div>
       <p v-else class="empty-state" role="alert">Pesanan tidak ditemukan.</p>

@@ -34,5 +34,5 @@ export function permitsStatus(current: PurchaseStatus, next: PurchaseStatus) {
   if (current === next || current === 'PENDING') return true;
   if (current === 'PAID') return next === 'REFUNDED' || next === 'REVIEW';
   if (current === 'EXPIRED') return next === 'PAID' || next === 'REVIEW' || next === 'REFUNDED';
-  return current === 'REVIEW' && next === 'REFUNDED';
+  return current === 'REVIEW' && (next === 'REFUNDED' || next === 'PAID');
 }

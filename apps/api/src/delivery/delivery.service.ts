@@ -1,6 +1,8 @@
 import {
   ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException,
 } from '@nestjs/common';
+import type { FileHandle } from 'node:fs/promises';
+import { DownloadSlots, transferDeadlineMs } from './download-slots';
 import { PrismaService } from '../database/prisma.service';
 import { DriveAccessError, DriveService, isDriveImageMime } from '../drive/drive.service';
 import { signDownload, verifyDownload, type DownloadIdentity } from './download-token';
@@ -37,6 +39,7 @@ export class DeliveryService {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
     @Inject(DriveService) private readonly drive: DriveService,
+    @Inject(DownloadSlots) private readonly slots: DownloadSlots,
   ) {}
 
   async grant(identity: DownloadIdentity) {
@@ -45,28 +48,36 @@ export class DeliveryService {
     return { url: `/v1/orders/${identity.orderId}/items/${identity.itemId}/download?token=${token}`, expiresAt };
   }
 
-  async download(identity: DownloadIdentity, token: unknown) {
+  async download(identity: DownloadIdentity, token: unknown, disconnected: AbortSignal,
+    send: (data: { file: FileHandle; size: number; type: string; disposition: string }, signal: AbortSignal) => Promise<void>) {
     const key = keyFromEnvironment();
     this.requireValidToken(identity, key, token);
     const item = await this.requirePaidItem(identity);
     const { photographerId, driveGeneration, sourceId, sourceVersion, mimeType } = item;
     if (!isDriveImageMime(mimeType)) throw originalUnavailable();
 
-    let bytes: Buffer;
+    const signal = AbortSignal.any([disconnected, AbortSignal.timeout(transferDeadlineMs)]);
+    const release = await this.slots.acquire(identity.buyerId);
+    let staged: Awaited<ReturnType<DriveService['stageRevision']>> | undefined;
     try {
-      bytes = await this.drive.downloadRevision(photographerId, driveGeneration, { id: sourceId, version: sourceVersion, mimeType });
-    } catch (error) {
-      if (error instanceof DriveAccessError && error.code !== 'DRIVE_TEMPORARY') throw originalUnavailable();
-      throw deliveryUnavailable();
+      signal.throwIfAborted();
+      try {
+        staged = await this.drive.stageRevision(photographerId, driveGeneration, { id: sourceId, version: sourceVersion, mimeType }, signal);
+      } catch (error) {
+        if (error instanceof DriveAccessError && error.code !== 'DRIVE_TEMPORARY') throw originalUnavailable();
+        throw deliveryUnavailable();
+      }
+      const current = await this.drive.currentConnection(photographerId);
+      if (current?.generation !== driveGeneration) throw originalUnavailable();
+      const latest = await this.requirePaidItem(identity);
+      if (latest.driveGeneration !== driveGeneration || latest.sourceId !== sourceId || latest.sourceVersion !== sourceVersion ||
+          latest.mimeType !== mimeType || latest.photographerId !== photographerId) throw originalUnavailable();
+      this.requireValidToken(identity, key, token);
+      signal.throwIfAborted();
+      await send({ ...staged, type: mimeType, disposition: contentDisposition(latest.fileName, mimeType) }, signal);
+    } finally {
+      try { await staged?.file.close(); } finally { await release(); }
     }
-
-    const current = await this.drive.currentConnection(photographerId);
-    if (current?.generation !== driveGeneration) throw originalUnavailable();
-    const latest = await this.requirePaidItem(identity);
-    if (latest.driveGeneration !== driveGeneration || latest.sourceId !== sourceId || latest.sourceVersion !== sourceVersion ||
-        latest.mimeType !== mimeType || latest.photographerId !== photographerId) throw originalUnavailable();
-    this.requireValidToken(identity, key, token);
-    return { bytes, type: mimeType, disposition: contentDisposition(latest.fileName, mimeType) };
   }
 
   private requireValidToken(identity: DownloadIdentity, key: Buffer, token: unknown) {

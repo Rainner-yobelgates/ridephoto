@@ -47,6 +47,7 @@ test('Drive original delivery rejects a changed revision and verifies the stream
   });
   for (const [caseBefore, caseAfter, caseMedia, expectedCalls] of [
     [{ version: '43' }, {}, original, ['metadata']],
+    [{ version: '42', sha256Checksum: undefined }, {}, original, ['metadata']],
     [{ version: '42', capabilities: { canDownload: false } }, {}, original, ['metadata']],
     [{ version: '42' }, { version: '43' }, original, ['metadata', 'media', 'metadata']],
     [{ version: '42' }, { version: '42' }, Buffer.from('short'), ['metadata', 'media', 'metadata']],
@@ -59,4 +60,61 @@ test('Drive original delivery rejects a changed revision and verifies the stream
   [before, after, media, calls] = [{ version: '42' }, { version: '42' }, original, []];
   assert.deepEqual(await client.downloadRevision('access-fixture', source), original);
   assert.deepEqual(calls, ['metadata', 'media', 'metadata']);
+});
+
+test('HD staging verifies a multi-chunk stream before returning a readable private file', async t => {
+  const { GoogleDriveClient } = require('../dist/drive/drive-client');
+  const client = new GoogleDriveClient();
+  const source = { id: 'Large_file', version: '16', mimeType: 'image/jpeg' };
+  const chunk = Buffer.alloc(64 * 1024, 57);
+  const totalChunks = 320;
+  const expected = createHash('sha256');
+  for (let i = 0; i < totalChunks; i++) expected.update(chunk);
+  const checksum = expected.digest('hex');
+  let changed = false;
+  let finishedMedia = false;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (!url.searchParams.has('alt')) return Response.json({
+      ...source, version: changed && finishedMedia ? '17' : '16', size: String(chunk.length * totalChunks),
+      trashed: false, capabilities: { canDownload: true }, sha256Checksum: checksum,
+    });
+    let sent = 0;
+    return new Response(new ReadableStream({ pull(controller) {
+      if (sent++ < totalChunks) controller.enqueue(chunk);
+      else { finishedMedia = true; controller.close(); }
+    } }));
+  });
+  const stage = () => client.stageRevision('fixture', source, AbortSignal.timeout(10000));
+  const { file, size } = await stage();
+  try {
+    assert.equal((await file.stat()).size, 20 * 1024 * 1024);
+    const tail = Buffer.alloc(64);
+    assert.equal((await file.read(tail, 0, tail.length, size - tail.length)).bytesRead, tail.length);
+    assert.deepEqual(tail, chunk.subarray(0, tail.length));
+  } finally { await file.close(); }
+  changed = true;
+  finishedMedia = false;
+  await assert.rejects(stage(), { code: 'DRIVE_NOT_FOUND' });
+});
+
+test('independent API replicas share buyer and global HD slots', { skip: !process.env.REDIS_URL }, async t => {
+  const { DownloadSlots } = require('../dist/delivery/download-slots');
+  const { randomUUID } = require('node:crypto');
+  const a = new DownloadSlots();
+  const b = new DownloadSlots();
+  const owner = randomUUID();
+  const releases = [];
+  t.after(async () => {
+    for (const release of releases) await release();
+    a.onModuleDestroy();
+    b.onModuleDestroy();
+  });
+  releases.push(...await Promise.all([a.acquire(owner), b.acquire(owner)]));
+  await assert.rejects(a.acquire(owner), { status: 429 });
+  for (let i = 2; i < 8; i++) releases.push(await b.acquire(randomUUID()));
+  await assert.rejects(a.acquire(randomUUID()), { status: 429 });
+  await releases[0]();
+  releases.push(await a.acquire(owner));
+  await releases[0]();
+  await assert.rejects(b.acquire(owner), { status: 429 });
 });

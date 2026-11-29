@@ -2,7 +2,7 @@
 
 ## 28 November 2026 · Phase 1 selesai
 
-Repository awal berisi lima dokumen spesifikasi: `AGENTS.md`, `PRD.md`, `design.md`, `architecture.md`, dan `location-seed.md`. Blueprint RidePhoto v1.1 dibaca dari lampiran percakapan. Fondasi saat ini mencakup monorepo pnpm, Nuxt 4/Tailwind, satu codebase NestJS untuk HTTP dan worker, Prisma/PostgreSQL 17 dengan pgvector, Redis/BullMQ, serta Docker Compose dan Nginx.
+Repository awal berisi lima dokumen spesifikasi: `AGENTS.md`, `PRD.md`, `design.md`, `architecture.md`, dan `location-seed.md`. Blueprint v1.1 dibaca dari lampiran percakapan. Fondasi saat ini mencakup monorepo pnpm, Nuxt 4/Tailwind, satu codebase NestJS untuk HTTP dan worker, Prisma/PostgreSQL 17 dengan pgvector, Redis/BullMQ, serta Docker Compose dan Nginx.
 
 | Pemeriksaan di D:\ridephoto | Hasil |
 | --- | --- |
@@ -55,3 +55,15 @@ Dasbor admin menampilkan status batch, embedding, pesanan, payout dan total ledg
 - Image API dan web dibangun dari sumber proyek. Migrasi galeri, checkout Midtrans, dan payout diterapkan pada volume utama.
 - Smoke di http://127.0.0.1:8080 lulus untuk SSR, galeri, keranjang, readiness, otorisasi, OpenAPI dan konfigurasi Nginx. Probe BullMQ lulus.
 - Checkout Midtrans masih nonaktif dalam konfigurasi lokal. Uji sandbox live menunggu kunci merchant dan aktivasi QRIS. Google Drive live, provider visual, evaluasi dengan data pilot, dan origin HTTPS publik mengikuti [panduan deployment](DEPLOYMENT.md).
+
+## Optimasi inventori dan operasional
+
+Galeri manual memakai cursor waktu dan ID dengan satu baris tambahan untuk mendeteksi halaman berikut. Akses preview memeriksa publikasi saat permintaan. Scan Drive menulis satu bulk upsert per halaman. Publikasi menandai batch untuk embedding di transaksi yang sama. Worker juga menelusuri kandidat tertinggal untuk pemulihan. Ringkasan admin memiliki cache 15 detik per proses. Persetujuan payout memeriksa dana yang masih tersedia setelah reservasi. Worker memelihara sesi login dan storage preview sesuai panduan deployment.
+
+Pada fixture satu sesi dengan 8.000 foto, EXPLAIN ANALYZE (20 eksekusi hangat) menghasilkan p95 7,33 ms untuk OFFSET 6.000, 4,02 ms untuk COUNT tersendiri, dan 2,57 ms untuk cursor tanpa indeks tambahan. Planner tidak memilih kedua varian indeks parsial foto aktif yang dicoba. Ulangi pada campuran zona dan ukuran batch produksi sebelum menambah indeks.
+
+Tes mencabut publikasi dan menonaktifkan region setelah preview berhasil dibuka. Pada benchmark lokal dengan cache OS hangat, membaca satu WebP ber-watermark berukuran 181.064 byte sampai selesai menghasilkan p95 0,99 ms (100 pengulangan). Query pemeriksaan kelayakan p95 0,15 ms pada fixture di atas. Header `no-store` dipertahankan. Pengukuran ini belum mencakup latensi bucket S3 atau jaringan rider.
+
+## Pemulihan pembayaran, pengiriman HD, dan revisi Drive
+
+Pengecekan ulang dan webhook Midtrans dapat menyelesaikan pesanan REVIEW setelah status, nominal, pesanan dan identitas transaksi cocok. Transaksi database menjaga satu entri penjualan per item. Transfer HD memakai slot Redis per akun dan global, file sementara privat, pemeriksaan checksum serta verifikasi entitlement sebelum byte pertama. Worker preview dan embedding membaca revisi Drive yang sama dengan snapshot. Deployment HTTPS menggunakan alamat peer tepercaya pada tiap lapisan proxy. Lihat panduan deployment untuk konfigurasi ingress serta indexing ulang koleksi lama.

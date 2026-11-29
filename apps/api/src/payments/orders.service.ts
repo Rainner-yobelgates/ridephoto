@@ -102,10 +102,11 @@ export class OrdersService {
 
   async refresh(buyerId: string, id: string, checkStatus = true) {
     const order = await this.get(buyerId, id);
-    if (!this.gateway.enabled() || order.status !== 'PENDING' || (!checkStatus && order.qrUrl)) return order;
+    if (!this.gateway.enabled() || (order.status !== 'PENDING' && order.status !== 'REVIEW') ||
+        (!checkStatus && (order.qrUrl || order.status === 'REVIEW'))) return order;
     const now = new Date();
     const claim = await this.db.purchaseOrder.updateMany({
-      where: { id, buyerId, status: 'PENDING', OR: [
+      where: { id, buyerId, status: order.status, OR: [
         { lastGatewayCheckAt: null },
         { lastGatewayCheckAt: { lt: new Date(now.getTime() - 8000) } },
       ] },
@@ -113,11 +114,18 @@ export class OrdersService {
     });
     if (!claim.count) return this.get(buyerId, id);
     try {
-      const payment = await this.gateway.getStatus(id) ??
-        (!order.qrUrl ? await this.gateway.charge(id, order.totalIdr) : null);
-      if (payment) await this.applyPayment(payment);
+      const verified = await this.gateway.getStatus(id);
+      if (verified?.orderId === id) {
+        await this.applyPayment(verified, true);
+      } else if (verified) {
+        throw new BadRequestException('Payment does not match order');
+      } else if (order.status === 'PENDING' && !order.qrUrl) {
+        const charged = await this.gateway.charge(id, order.totalIdr);
+        if (charged.orderId === id) await this.applyPayment(charged);
+      }
     } catch {
       this.logger.warn('Midtrans payment could not be refreshed');
+      if (checkStatus) throw new ServiceUnavailableException('Payment status could not be verified');
     }
     return this.get(buyerId, id);
   }
@@ -130,10 +138,10 @@ export class OrdersService {
     const payment = await this.gateway.getStatus(notice.orderId);
     if (!payment) throw new ServiceUnavailableException('Payment is temporarily unavailable');
     if (payment.orderId !== notice.orderId) throw new BadRequestException('Payment does not match order');
-    await this.applyPayment(payment);
+    await this.applyPayment(payment, true);
   }
 
-  async applyPayment(payment: MidtransPayment) {
+  async applyPayment(payment: MidtransPayment, verifiedStatus = false) {
     await this.db.$transaction(async tx => {
       await tx.$executeRaw`SELECT id FROM "PurchaseOrder" WHERE id = ${payment.orderId} FOR UPDATE`;
       const order = await tx.purchaseOrder.findUnique({ where: { id: payment.orderId }, include: { items: true } });
@@ -141,6 +149,7 @@ export class OrdersService {
       if (order.totalIdr !== payment.amount || (order.gatewayTransaction && order.gatewayTransaction !== payment.transactionId)) {
         throw new BadRequestException('Payment does not match order');
       }
+      if (order.status === 'REVIEW' && payment.status === 'PAID' && !verifiedStatus) return;
       if (!permitsStatus(order.status, payment.status)) return;
 
       if (order.status !== payment.status &&

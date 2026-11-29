@@ -133,6 +133,10 @@ export class OperationsService {
           where: { id, status: 'REQUESTED' }, data: { status, externalReference, reviewerId, reviewedAt: new Date() },
         });
         if (!updated.count) throw new ConflictException({ code: 'PAYOUT_ALREADY_REVIEWED', message: 'This payout was already reviewed' });
+        // availableBalance already deducts this request's reservation.
+        if (status === 'PAID' && await availableBalance(tx, request.photographerId) < 0) {
+          throw new ConflictException({ code: 'INSUFFICIENT_PAYOUT_BALANCE', message: 'The payout is no longer fully funded' });
+        }
         await tx.auditLog.create({ data: {
           actorId: reviewerId, targetId: id, action: status === 'PAID' ? 'PAYOUT_PAID' : 'PAYOUT_REJECTED',
           metadata: { ...request, externalReference },
@@ -147,7 +151,18 @@ export class OperationsService {
     }
   }
 
-  async overview() {
+  private overviewCache?: { expires: number; result: ReturnType<OperationsService['loadOverview']> };
+
+  overview() {
+    if (this.overviewCache && this.overviewCache.expires > Date.now()) return this.overviewCache.result;
+    const result = this.loadOverview();
+    this.overviewCache = { expires: Infinity, result };
+    result.then(() => { this.overviewCache = { expires: Date.now() + 15_000, result }; },
+      () => { this.overviewCache = undefined; });
+    return result;
+  }
+
+  private async loadOverview() {
     return this.db.$transaction(async tx => {
       const batches = await tx.batch.groupBy({ by: ['indexStatus'], _count: { _all: true } });
       const embeddings = await tx.photoEmbedding.groupBy({ by: ['status'], _count: { _all: true } });

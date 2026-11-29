@@ -121,9 +121,8 @@ export class DriveService {
     return this.withDrive(userId, generation, token => this.google.files(token, folderId, pageToken));
   }
 
-  async download(userId: string, fileId: string, maxBytes: number, generation?: string) {
-    if (!isDriveId(fileId)) throw new DriveAccessError('DRIVE_INVALID');
-    return this.withDrive(userId, generation, token => this.google.download(token, fileId, maxBytes));
+  async stageRevision(userId: string, generation: string, source: DriveRevision, signal: AbortSignal) {
+    return this.withDrive(userId, generation, token => this.google.stageRevision(token, source, signal));
   }
 
   async downloadRevision(userId: string, generation: string, source: DriveRevision) {

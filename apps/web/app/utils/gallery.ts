@@ -1,5 +1,3 @@
-import type { Page } from './ridephoto'
-
 export interface GalleryScope {
   zoneId: string
   date: string
@@ -17,7 +15,11 @@ export interface GalleryPhoto {
   sessionId: string
 }
 
-export interface GalleryPage extends Page<GalleryPhoto> {
+export interface GalleryPage {
+  items: GalleryPhoto[]
+  limit: number
+  hasNext: boolean
+  nextCursor: string | null
   zone: { id: string; name: string } | null
   visualSearchEnabled: boolean
 }
@@ -27,8 +29,8 @@ export interface GallerySearchResult {
   total: number
 }
 
-export function galleryLocation(scope: GalleryScope, page = 1) {
-  return { path: '/galeri', query: { ...scope, page: page > 1 ? String(page) : undefined } }
+export function galleryLocation(scope: GalleryScope, cursor?: string) {
+  return { path: '/galeri', query: { ...scope, cursor } }
 }
 
 export function calendarDate(value: unknown): value is string {

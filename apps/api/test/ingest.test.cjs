@@ -54,12 +54,15 @@ test('indexing retries page scans without re-rendering unchanged revisions and d
       if (pageToken && failSecondPage) throw new DriveAccessError('DRIVE_TEMPORARY');
       return pageToken ? { items: [revision('skip', 'v1', 'text/plain')] } : { items: firstPage, nextPageToken: 'next' };
     },
-    download: async (_actor, id) => {
+    downloadRevision: async (_actor, generation, { id, version }) => {
+      assert.equal(generation, batch.driveGeneration);
+      assert.ok(version);
       downloadCalls.push(id);
+      if (id === 'changed-in-drive') throw new DriveAccessError('DRIVE_NOT_FOUND');
       return Buffer.from('jpg');
     },
   };
-  const processor = new BatchProcessor(db, drive, { create: async (_input, key) => ({ key, width: 100, height: 70 }) });
+  const processor = new BatchProcessor(db, drive, { create: async (_input, key) => ({ key: key + '.webp', width: 100, height: 70 }) });
   const job = { name: 'index-batch', data: { batchId: batch.id, runId: batch.runId }, opts: { attempts: 3 }, attemptsMade: 0 };
   await assert.rejects(processor.process(job), /DRIVE_TEMPORARY/);
   const partial = await db.batch.findUniqueOrThrow({ where: { id: batch.id } });
@@ -67,20 +70,20 @@ test('indexing retries page scans without re-rendering unchanged revisions and d
   const oldPhoto = await db.photo.findUniqueOrThrow({ where: { batchId_sourceId: { batchId: batch.id, sourceId: 'updated' } } });
 
   failSecondPage = false;
-  firstPage = [revision('updated', 'v2'), revision('same')];
+  firstPage = [revision('updated', 'v2'), revision('same'), revision('changed-in-drive')];
   await processor.process({ ...job, attemptsMade: 1 });
   await processor.process(job);
   const finished = await db.batch.findUniqueOrThrow({ where: { id: batch.id }, include: { photos: { orderBy: { sourceId: 'asc' } } } });
   assert.equal(finished.indexStatus, 'READY');
   assert.equal(finished.published, false);
   assert.equal(finished.indexedCount, 2);
-  assert.equal(finished.skippedCount, 1);
+  assert.equal(finished.skippedCount, 2);
   assert.deepEqual(finished.photos.map(photo => [photo.sourceId, photo.version, photo.active]), [
     ['removed', 'v1', false], ['same', 'v1', true], ['updated', 'v2', true],
   ]);
   assert.equal(finished.photos[2].id, oldPhoto.id);
   assert.notEqual(finished.photos[2].previewKey, oldPhoto.previewKey);
-  assert.deepEqual(downloadCalls, ['removed', 'updated', 'same', 'updated']);
+  assert.deepEqual(downloadCalls, ['removed', 'updated', 'same', 'updated', 'changed-in-drive']);
 });
 
 test('only a verified owner can publish a ready batch from its current Drive connection', { skip: !databaseUrl }, async t => {
@@ -137,7 +140,7 @@ test('the worker restores a queued database run and persists a WebP preview', { 
   const queue = new IngestQueue();
   const folder = async () => ({ id: batch.folderId, name: batch.folderName });
   const files = async () => ({ items: [{ id: 'file', name: 'Preview.jpg', mimeType: 'image/jpeg', size: input.length, version: '1' }] });
-  const drive = { folder, files, download: async () => input };
+  const drive = { folder, files, downloadRevision: async () => input };
   const previews = new PreviewService({ PREVIEW_DIRECTORY: directory });
   const worker = new IngestWorker(db, new BatchProcessor(db, drive, previews), queue);
   worker.onModuleInit();
@@ -164,6 +167,48 @@ test('the worker restores a queued database run and persists a WebP preview', { 
     await worker.onModuleDestroy();
     await queue.onModuleDestroy();
   }
+});
+
+test('maintenance only removes expired authentication and old unreferenced managed files', { skip: !databaseUrl }, async t => {
+  const { writeFile, utimes } = require('node:fs/promises');
+  const { MaintenanceWorker } = require('../dist/ingest/maintenance.worker');
+  const { PreviewService } = require('../dist/preview/preview.service');
+  const { batch, db } = await fixture(t);
+  const directory = await mkdtemp(join(tmpdir(), 'ridephoto-maintenance-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const missing = join(directory, randomUUID());
+  await require('node:fs/promises').mkdir(missing);
+  const folder = join(directory, batch.id);
+  await require('node:fs/promises').mkdir(folder);
+  const stale = new Date(Date.now() - 2 * 86400_000);
+  const [keep, orphan, fresh] = ['a', 'b', 'c'].map(prefix => prefix.repeat(64) + '.webp');
+  const abandoned = join(missing, 'd'.repeat(64) + '-' + randomUUID() + '.webp');
+  await writeFile(abandoned, 'unreferenced');
+  await utimes(abandoned, stale, stale);
+  for (const file of [keep, orphan, fresh, 'personal.webp']) {
+    await writeFile(join(folder, file), 'test preview');
+    if (file !== fresh) await utimes(join(folder, file), stale, stale);
+  }
+  await db.photo.create({ data: {
+    batchId: batch.id, sourceId: 'existing', version: '1', name: 'old', mimeType: 'image/jpeg',
+    previewKey: batch.id + '/' + keep, width: 80, height: 80, active: false, seenRunId: batch.runId,
+  } });
+  for (const expiresAt of [stale, new Date(Date.now() + 86400_000)]) {
+    await db.authSession.create({ data: { userId: batch.photographerId, tokenHash: randomUUID(), expiresAt } });
+  }
+  const previews = new PreviewService({ PREVIEW_DIRECTORY: directory });
+  const { PrismaPg } = require('@prisma/adapter-pg');
+  const { PrismaClient } = require('../dist/generated/prisma/client');
+  const appDb = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.TEST_APP_DATABASE_URL ?? databaseUrl }) });
+  t.after(() => appDb.$disconnect());
+  const maintenance = () => new MaintenanceWorker(appDb, previews).tick();
+  await maintenance();
+  assert.deepEqual(await readdir(missing), []);
+  assert.equal((await readdir(folder)).length, 4);
+  assert.equal(await db.authSession.count({ where: { userId: batch.photographerId } }), 1);
+  await db.batch.update({ where: { id: batch.id }, data: { indexStatus: 'READY' } });
+  await maintenance();
+  assert.deepEqual((await readdir(folder)).sort(), [keep, fresh, 'personal.webp'].sort());
 });
 
 async function fixture(t) {

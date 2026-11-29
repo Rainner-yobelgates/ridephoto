@@ -3,7 +3,7 @@ import { UnrecoverableError, type Job } from 'bullmq';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
 import { DriveAccessError, DriveService, isDriveImageMime } from '../drive/drive.service';
-import type { Batch, Prisma } from '../generated/prisma/client';
+import { type Batch, Prisma } from '../generated/prisma/client';
 import { PreviewInputError, PreviewService } from '../preview/preview.service';
 import { indexBatchJob, type IndexBatchJobData } from './ingest-queue';
 import { isUuid, lockDriveConnection } from './ingest.service';
@@ -91,12 +91,19 @@ export class BatchProcessor {
       const current = await this.db.$transaction(async tx => {
         const result = await tx.batch.updateMany({ where, data: { indexedCount, skippedCount } });
         if (!result.count) return false;
-        for (const entry of entries) {
-          const data = { ...entry, active: true, seenRunId: where.processingAttempt };
-          await tx.photo.upsert({
-            where: { batchId_sourceId: { batchId: id, sourceId: entry.sourceId } },
-            create: { ...data, batchId: id }, update: data,
-          });
+        if (entries.length) {
+          const values = entries.map(photo => Prisma.sql`(
+            ${randomUUID()}, ${id}, ${photo.sourceId}, ${photo.version}, ${photo.name}, ${photo.mimeType},
+            ${photo.previewKey}, ${photo.width}::integer, ${photo.height}::integer, ${where.processingAttempt}, now()
+          )`);
+          await tx.$executeRaw`
+            INSERT INTO "Photo" (id, "batchId", "sourceId", version, name, "mimeType", "previewKey", width, height, "seenRunId", "updatedAt")
+            VALUES ${Prisma.join(values)}
+            ON CONFLICT ("batchId", "sourceId") DO UPDATE SET
+              version = EXCLUDED.version, name = EXCLUDED.name, "mimeType" = EXCLUDED."mimeType",
+              "previewKey" = EXCLUDED."previewKey", width = EXCLUDED.width, height = EXCLUDED.height,
+              "seenRunId" = EXCLUDED."seenRunId", active = true, "updatedAt" = EXCLUDED."updatedAt"
+          `;
         }
         return true;
       }, { timeout: 15000 });
@@ -123,12 +130,14 @@ export class BatchProcessor {
   private async preview(batch: Batch, file: DriveFile, previous: Pick<PhotoEntry, 'version' | 'previewKey' | 'width' | 'height'> | undefined) {
     if (!isDriveImageMime(file.mimeType) || file.size > maxOriginalBytes || file.size === 0) return;
     const fields = { sourceId: file.id, name: file.name, mimeType: file.mimeType, version: file.version };
-    if (previous?.version === file.version) return { ...previous, ...fields };
+    const revision = createHash('sha256').update(JSON.stringify(['verified-sha256', batch.driveGeneration, file.id, file.version])).digest('hex');
+    const keyPrefix = `${batch.id}/${revision}`;
+    if (previous?.version === file.version && (previous.previewKey === keyPrefix + '.webp' ||
+        previous.previewKey.startsWith(keyPrefix + '-'))) return { ...previous, ...fields };
 
     try {
-      const input = await this.drive.download(batch.photographerId, file.id, maxOriginalBytes, batch.driveGeneration);
-      const revision = createHash('sha256').update(JSON.stringify([batch.driveGeneration, file.id, file.version])).digest('hex');
-      const { key, width, height } = await this.previews.create(input, `${batch.id}/${revision}`);
+      const input = await this.drive.downloadRevision(batch.photographerId, batch.driveGeneration, file);
+      const { key, width, height } = await this.previews.create(input, `${keyPrefix}-${randomUUID()}`);
       return { ...fields, previewKey: key, width, height };
     } catch (error) {
       if (error instanceof PreviewInputError ||
